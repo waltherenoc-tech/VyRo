@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { ChannelView } from "@/components/channel/ChannelView";
+import { RemoteChannel } from "@/components/remote/RemoteChannel";
+import { catalog } from "@/lib/services/catalog";
+
+export function generateStaticParams() {
+  return catalog.listCreators().map((c) => ({ handle: c.handle }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/channel/[handle]">): Promise<Metadata> {
+  const { handle } = await params;
+  const c = catalog.getCreator(decodeURIComponent(handle));
+  return c ? { title: c.name, description: c.description } : { title: "Channel" };
+}
+
+export default async function ChannelPage({ params }: PageProps<"/channel/[handle]">) {
+  const { handle } = await params;
+  const h = decodeURIComponent(handle).replace(/^@/, "");
+  const demo = catalog.getCreator(h);
+  return demo ? <ChannelView creator={demo} /> : <RemoteChannel handle={h} />;
+}
