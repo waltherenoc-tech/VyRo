@@ -13,8 +13,9 @@ import { Avatar } from "../ui/Avatar";
 import { EmptyState } from "../ui/EmptyState";
 import { VerifiedBadge } from "../ui/VerifiedBadge";
 import { VideoRow } from "../video/VideoCard";
+import { YouTubeResults } from "../youtube/YouTubeResults";
 
-type Kind = "all" | "videos" | "channels" | "playlists";
+type Kind = "all" | "videos" | "channels" | "playlists" | "youtube";
 
 function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][] }) {
   return (
@@ -60,8 +61,8 @@ export function SearchResults() {
   return (
     <div className="mx-auto max-w-[1100px] px-4 pb-10 pt-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
-        {(["all", "videos", "channels", "playlists"] as Kind[]).map((k) => (
-          <button key={k} onClick={() => update("type", k, "all")} aria-pressed={kind === k} className={cn("h-8 rounded-lg px-3 text-sm font-medium capitalize", kind === k ? "bg-paper text-ink" : "bg-graphite hover:bg-steel")}>{k}</button>
+        {(["all", "videos", "channels", "playlists", "youtube"] as Kind[]).map((k) => (
+          <button key={k} onClick={() => update("type", k, "all")} aria-pressed={kind === k} className={cn("h-8 rounded-lg px-3 text-sm font-medium", k !== "youtube" && "capitalize", kind === k ? "bg-paper text-ink" : "bg-graphite hover:bg-steel")}>{k === "youtube" ? "YouTube" : k}</button>
         ))}
         <button onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} className="ml-auto flex h-8 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-graphite">
           <SlidersHorizontal className="h-4 w-4" /> Filters{activeFilters ? ` (${activeFilters})` : ""}
@@ -77,10 +78,10 @@ export function SearchResults() {
         </div>
       )}
 
-      <p className="mt-5 text-sm text-fog">{total} results for <span className="text-paper">&ldquo;{q}&rdquo;</span></p>
+      <p className="mt-5 text-sm text-fog">{kind === "youtube" ? "YouTube" : total} results for <span className="text-paper">&ldquo;{q}&rdquo;</span></p>
 
-      {total === 0 && (
-        <EmptyState icon={SearchX} title="No results" body="Check the spelling, try fewer words, or clear filters to widen the search." />
+      {total === 0 && kind !== "youtube" && (
+        <p className="mt-4 text-sm text-fog">Nothing on VYRO matches yet. Here&apos;s what&apos;s on YouTube.</p>
       )}
 
       {(kind === "all" || kind === "channels") && results.creators.length > 0 && (
@@ -121,6 +122,18 @@ export function SearchResults() {
         <div className="mt-6 space-y-5">
           {results.videos.map((v) => <VideoRow key={v.id} video={v} showDescription />)}
         </div>
+      )}
+
+      {(kind === "all" || kind === "youtube") && (
+        <section className="mt-10">
+          {kind === "all" && <h2 className="mb-4 border-t border-steel pt-6 font-display text-xl font-bold">From YouTube</h2>}
+          <YouTubeResults
+            key={`${q}-${duration}-${sort}`}
+            query={q}
+            duration={duration === "any" ? "any" : duration}
+            order={sort === "newest" ? "date" : sort === "views" ? "viewCount" : "relevance"}
+          />
+        </section>
       )}
     </div>
   );

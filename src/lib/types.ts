@@ -26,7 +26,8 @@ export type Visibility = "public" | "unlisted" | "private";
 export type PlaybackRef =
   | { provider: "demo"; kind: "mp4" | "hls"; url: string }
   | { provider: "mux"; playbackId: string }
-  | { provider: "cloudflare"; videoUid: string; customerCode: string };
+  | { provider: "cloudflare"; videoUid: string; customerCode: string }
+  | { provider: "youtube"; videoId: string };
 
 export interface SocialLink {
   label: string;

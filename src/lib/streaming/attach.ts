@@ -7,6 +7,7 @@ import type { PlaybackSource } from "./playback";
  * supports it (Safari, iOS) and hls.js elsewhere. Returns a cleanup function.
  */
 export function attachSource(el: HTMLVideoElement, source: PlaybackSource, onError?: () => void): () => void {
+  if (source.kind === "youtube" || !source.url) return () => {};
   let destroyed = false;
   let hls: { destroy(): void } | null = null;
   if (source.kind === "hls" && !el.canPlayType("application/vnd.apple.mpegurl")) {

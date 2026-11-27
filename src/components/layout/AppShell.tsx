@@ -16,7 +16,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const pathname = usePathname();
   // Watch and Shorts pages use the full width; navigation lives in the drawer there.
-  const immersive = pathname.startsWith("/watch/") || pathname.startsWith("/shorts");
+  const immersive = pathname.startsWith("/watch/") || pathname.startsWith("/yt/") || pathname.startsWith("/shorts");
 
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {

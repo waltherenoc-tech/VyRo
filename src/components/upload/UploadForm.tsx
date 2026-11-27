@@ -9,6 +9,7 @@ import { authedFetch } from "@/lib/services/remote";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/format";
 import { Button } from "../ui/Button";
+import { YouTubeImport } from "./YouTubeImport";
 import { useToast } from "../ui/Toast";
 
 const MAX_VIDEO_BYTES = 4 * 1024 ** 3; // 4 GB
@@ -45,6 +46,7 @@ export function UploadForm() {
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [madeForKids, setMadeForKids] = useState<boolean | null>(null);
   const [isShort, setIsShort] = useState(false);
+  const [source, setSource] = useState<"file" | "youtube">("file");
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>({ stage: "idle" });
   const [dragging, setDragging] = useState(false);
@@ -161,9 +163,18 @@ export function UploadForm() {
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6">
       <header className="mb-6">
         <h1 className="font-display text-[30px] font-extrabold leading-none tracking-[-0.035em] sm:text-4xl">Upload a video</h1>
-        <p className="mt-2 text-sm text-fog">Videos are uploaded straight to the streaming host, encoded for every screen size, then published.</p>
+        <p className="mt-2 text-sm text-fog">Upload a file from your device, or add a video from YouTube by pasting its link.</p>
       </header>
 
+      <div role="tablist" aria-label="How to add a video" className="mb-6 inline-flex rounded-full border border-steel bg-charcoal p-1">
+        {([["file", "Upload a file"], ["youtube", "Add from YouTube"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={source === k} onClick={() => setSource(k)} className={cn("h-9 rounded-full px-4 text-sm font-semibold transition-colors", source === k ? "bg-paper text-ink" : "text-fog hover:text-paper")}>
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {source === "youtube" ? <YouTubeImport /> : <>
       {provider === "none" && (
         <div role="note" className="mb-6 flex gap-3 rounded-2xl border border-volt/30 bg-volt/[0.06] p-4 text-sm">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-volt" />
@@ -317,6 +328,7 @@ export function UploadForm() {
           </div>
         </aside>
       </form>
+      </>}
     </div>
   );
 }

@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "image.mux.com" },
       { protocol: "https", hostname: "videodelivery.net" },
       { protocol: "https", hostname: "*.supabase.co" },
+      { protocol: "https", hostname: "i.ytimg.com" },
     ],
   },
   turbopack: {

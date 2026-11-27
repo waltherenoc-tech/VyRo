@@ -5,7 +5,8 @@
 import type { PlaybackRef } from "../types";
 
 export interface PlaybackSource {
-  kind: "hls" | "mp4";
+  /** "youtube": url holds the YouTube video id and playback uses YouTube's official embedded player. */
+  kind: "hls" | "mp4" | "youtube";
   url: string;
   /** True when the media is a stand-in sample rather than the creator's actual upload. */
   isSample: boolean;
@@ -21,12 +22,15 @@ export function resolvePlayback(ref: PlaybackRef): PlaybackSource {
         url: `https://customer-${ref.customerCode}.cloudflarestream.com/${ref.videoUid}/manifest/video.m3u8`,
         isSample: false,
       };
+    case "youtube":
+      return { kind: "youtube", url: ref.videoId, isSample: false };
     case "demo":
       return { kind: ref.kind, url: ref.url, isSample: true };
   }
 }
 
 export function posterFor(ref: PlaybackRef, fallback: string): string {
+  if (ref.provider === "youtube") return `https://i.ytimg.com/vi/${ref.videoId}/hqdefault.jpg`;
   if (ref.provider === "mux") return `https://image.mux.com/${ref.playbackId}/thumbnail.webp?width=1280`;
   return fallback;
 }

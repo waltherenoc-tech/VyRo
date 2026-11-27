@@ -4,7 +4,7 @@
  */
 import { getSupabase } from "../supabase/client";
 import { addContent } from "../data/registry";
-import { CATEGORIES, type Category, type Creator, type Short, type Video, type Visibility } from "../types";
+import { CATEGORIES, type Category, type Creator, type PlaybackRef, type Short, type Video, type Visibility } from "../types";
 
 export interface ChannelRow {
   id: string;
@@ -30,6 +30,7 @@ export interface VideoRow {
   visibility: Visibility;
   status: "draft" | "uploading" | "processing" | "ready" | "errored";
   made_for_kids: boolean;
+  provider: "mux" | "cloudflare" | "youtube";
   playback_id: string | null;
   provider_upload_id: string | null;
   duration_sec: number | null;
@@ -64,8 +65,15 @@ export function channelToCreator(c: ChannelRow): Creator {
   };
 }
 
+function refFor(r: VideoRow): PlaybackRef {
+  if (!r.playback_id) return { provider: "demo", kind: "mp4", url: "" };
+  if (r.provider === "youtube") return { provider: "youtube", videoId: r.playback_id };
+  return { provider: "mux", playbackId: r.playback_id };
+}
+
 export function thumbFor(r: VideoRow) {
   if (r.thumbnail_url) return r.thumbnail_url;
+  if (r.provider === "youtube" && r.playback_id) return `https://i.ytimg.com/vi/${r.playback_id}/hqdefault.jpg`;
   if (r.playback_id) return `https://image.mux.com/${r.playback_id}/thumbnail.webp?width=1280&time=2`;
   return "";
 }
@@ -84,7 +92,7 @@ export function rowToVideo(r: VideoRow): Video {
     commentCount: r.comment_count,
     publishedAt: r.published_at ?? r.created_at,
     thumbnailUrl: thumbFor(r),
-    playback: r.playback_id ? { provider: "mux", playbackId: r.playback_id } : { provider: "demo", kind: "mp4", url: "" },
+    playback: refFor(r),
     visibility: r.visibility,
   };
 }
@@ -98,8 +106,8 @@ export function rowToShort(r: VideoRow): Short {
     likes: r.like_count,
     commentCount: r.comment_count,
     publishedAt: r.published_at ?? r.created_at,
-    posterUrl: r.playback_id ? `https://image.mux.com/${r.playback_id}/thumbnail.webp?width=720&height=1280&fit_mode=smartcrop&time=1` : thumbFor(r),
-    playback: r.playback_id ? { provider: "mux", playbackId: r.playback_id } : { provider: "demo", kind: "mp4", url: "" },
+    posterUrl: r.playback_id && r.provider !== "youtube" ? `https://image.mux.com/${r.playback_id}/thumbnail.webp?width=720&height=1280&fit_mode=smartcrop&time=1` : thumbFor(r),
+    playback: refFor(r),
   };
 }
 

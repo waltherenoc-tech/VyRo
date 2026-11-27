@@ -9,6 +9,7 @@ import { catalog } from "@/lib/services/catalog";
 import { useCatalogVersion } from "@/lib/data/useCatalogVersion";
 import { resolvePlayback } from "@/lib/streaming/playback";
 import { attachSource } from "@/lib/streaming/attach";
+import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
 import { EmptyState } from "../ui/EmptyState";
 import { Zap } from "lucide-react";
 import { useLibrary } from "@/lib/store/library";
@@ -57,22 +58,37 @@ function ShortItem({ short, active, shared }: { short: Short; active: boolean; s
     <section data-short-id={short.id} aria-label={short.caption} className="flex h-[calc(100dvh-var(--header-h)-var(--mobile-nav-h))] snap-start snap-always items-center justify-center md:h-[calc(100dvh-var(--header-h))] md:py-4">
       <div className="relative flex h-full items-end gap-4">
         <div className="relative h-full aspect-[9/16] max-w-[100vw] overflow-hidden bg-charcoal md:rounded-[18px]">
+          {src.kind === "youtube" ? (
+            active ? (
+              <iframe
+                src={youTubeEmbedUrl(src.url, { autoplay: true, mute: shared.muted, loop: true })}
+                title={short.caption}
+                allow="autoplay; encrypted-media; picture-in-picture; web-share"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={short.posterUrl} alt="" className="h-full w-full object-cover" />
+            )
+          ) : (
           <video
-            ref={ref}
-            poster={short.posterUrl}
-            loop
-            playsInline
-            muted={shared.muted}
-            preload="none"
-            onClick={() => { const el = ref.current; if (!el) return; if (el.paused) { el.play(); setPaused(false); } else { el.pause(); setPaused(true); } }}
-            onPlay={() => setPaused(false)}
-            onTimeUpdate={(e) => {
-              const el = e.currentTarget;
-              setProgress(el.duration ? el.currentTime / el.duration : 0);
-              if (short.captions?.length && el.duration) setCaptionIdx(Math.min(short.captions.length - 1, Math.floor((el.currentTime / el.duration) * short.captions.length)));
-            }}
-            className="h-full w-full object-cover"
-          />
+              ref={ref}
+              poster={short.posterUrl}
+              loop
+              playsInline
+              muted={shared.muted}
+              preload="none"
+              onClick={() => { const el = ref.current; if (!el) return; if (el.paused) { el.play(); setPaused(false); } else { el.pause(); setPaused(true); } }}
+              onPlay={() => setPaused(false)}
+              onTimeUpdate={(e) => {
+                const el = e.currentTarget;
+                setProgress(el.duration ? el.currentTime / el.duration : 0);
+                if (short.captions?.length && el.duration) setCaptionIdx(Math.min(short.captions.length - 1, Math.floor((el.currentTime / el.duration) * short.captions.length)));
+              }}
+              className="h-full w-full object-cover"
+            />
+          )}
           {paused && active && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-black/50"><Play className="ml-1 h-7 w-7 fill-white" /></span>

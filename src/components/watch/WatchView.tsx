@@ -54,6 +54,9 @@ export function WatchView({ video }: { video: Video }) {
       <div className="min-w-0 flex-1">
         <Player source={source} poster={posterFor(video.playback, video.thumbnailUrl)} title={video.title} onProgress={onProgress} />
         <div className="px-4 sm:px-0">
+          {source.kind === "youtube" && (
+            <p className="mt-2 text-xs text-mist">Plays from YouTube with YouTube&apos;s player. Views, likes and comments here are counted on VYRO.</p>
+          )}
           {source.isSample && (
             <p className="mt-2 text-xs text-mist">Demo playback: a public sample clip stands in for this video until streaming is connected.</p>
           )}

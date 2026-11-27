@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { Video } from "@/lib/types";
 import { resolvePlayback } from "@/lib/streaming/playback";
+import { attachSource } from "@/lib/streaming/attach";
 import { cn, formatDuration } from "@/lib/format";
 import { useLibrary } from "@/lib/store/library";
 
@@ -15,9 +16,18 @@ export function Thumbnail({ video, sizes, priority, className, rounded = true }:
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { history } = useLibrary();
   const progress = history.find((h) => h.videoId === video.id);
-  const pct = progress ? Math.min(100, (progress.watchedSec / video.durationSec) * 100) : 0;
+  const pct = progress && video.durationSec ? Math.min(100, (progress.watchedSec / video.durationSec) * 100) : 0;
   const source = resolvePlayback(video.playback);
-  const canPreview = source.kind === "mp4";
+  const canPreview = Boolean(source.url) && source.kind !== "youtube";
+  const previewRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!previewing || !el) return;
+    el.muted = true;
+    const detach = attachSource(el, source, () => setPreviewing(false));
+    el.play().catch(() => {});
+    return detach;
+  }, [previewing, source.url, source.kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
@@ -47,19 +57,18 @@ export function Thumbnail({ video, sizes, priority, className, rounded = true }:
       {!loaded && <div className="skeleton absolute inset-0" />}
       {previewing && (
         <video
-          src={source.url}
+          ref={previewRef}
           muted
-          autoPlay
           playsInline
           loop
-          preload="none"
           className="absolute inset-0 h-full w-full animate-fade-in object-cover"
-          onError={() => setPreviewing(false)}
         />
       )}
-      <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-paper">
-        {formatDuration(video.durationSec)}
-      </span>
+      {video.durationSec > 0 && (
+        <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-paper">
+          {formatDuration(video.durationSec)}
+        </span>
+      )}
       {pct > 0 && (
         <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
           <span className="block h-full bg-volt" style={{ width: `${pct}%` }} />

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, Settings, Volume1, Volume2, VolumeX } from "lucide-react";
 import type { PlaybackSource } from "@/lib/streaming/playback";
 import { cn, formatDuration } from "@/lib/format";
+import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
 
 type HlsLike = {
   levels: { height: number }[];
@@ -21,7 +22,29 @@ const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
  * browser lacks native support) and progressive MP4. Custom controls with keyboard
  * shortcuts: Space/K play, J/L or arrows seek, M mute, F fullscreen, I picture-in-picture.
  */
-export function Player({ source, poster, title, onProgress, autoPlay = true }: { source: PlaybackSource; poster: string; title: string; onProgress?: (sec: number) => void; autoPlay?: boolean }) {
+type PlayerProps = { source: PlaybackSource; poster: string; title: string; onProgress?: (sec: number) => void; autoPlay?: boolean };
+
+export function Player(props: PlayerProps) {
+  return props.source.kind === "youtube" ? <YouTubePlayer {...props} /> : <NativePlayer {...props} />;
+}
+
+/** YouTube videos play in YouTube's official embedded player (required by YouTube's terms). */
+function YouTubePlayer({ source, title, autoPlay = true }: PlayerProps) {
+  return (
+    <div className="relative aspect-video w-full overflow-hidden bg-black sm:rounded-[16px]">
+      <iframe
+        src={youTubeEmbedUrl(source.url, { autoplay: autoPlay })}
+        title={title}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+        className="absolute inset-0 h-full w-full border-0"
+      />
+    </div>
+  );
+}
+
+function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: PlayerProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const hls = useRef<HlsLike | null>(null);

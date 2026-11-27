@@ -7,6 +7,7 @@ import { Clock, Play, Volume2, VolumeX } from "lucide-react";
 import type { Video } from "@/lib/types";
 import { catalog } from "@/lib/services/catalog";
 import { resolvePlayback } from "@/lib/streaming/playback";
+import { attachSource } from "@/lib/streaming/attach";
 import { useLibrary } from "@/lib/store/library";
 import { formatDuration, formatViews, timeAgo } from "@/lib/format";
 import { Avatar } from "../ui/Avatar";
@@ -26,29 +27,30 @@ export function Spotlight({ video }: { video: Video }) {
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || !source.url || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.muted = true;
+    const detach = attachSource(el, source, () => setPlaying(false));
     el.play().catch(() => {});
-  }, []);
+    return detach;
+  }, [source.url, source.kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section aria-label="Featured video" className="relative overflow-hidden rounded-[20px] border border-steel/60 bg-charcoal">
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Link href={`/watch/${video.id}`} className="relative block aspect-video overflow-hidden bg-ink" aria-label={`Watch ${video.title}`}>
           <Image src={video.thumbnailUrl} alt="" fill priority sizes="(min-width:1024px) 60vw, 100vw" className="object-cover" />
-          {source.kind === "mp4" && (
+          {source.url && source.kind !== "youtube" && (
             <video
               ref={ref}
-              src={source.url}
               muted={muted}
               loop
               playsInline
-              preload="metadata"
               onPlaying={() => setPlaying(true)}
               onError={() => setPlaying(false)}
               className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${playing ? "opacity-100" : "opacity-0"}`}
             />
           )}
-          <span className="absolute bottom-3 left-3 rounded-md bg-black/75 px-2 py-1 text-xs font-semibold tabular-nums">{formatDuration(video.durationSec)}</span>
+          {video.durationSec > 0 && <span className="absolute bottom-3 left-3 rounded-md bg-black/75 px-2 py-1 text-xs font-semibold tabular-nums">{formatDuration(video.durationSec)}</span>}
         </Link>
         {playing && (
           <button

@@ -19,7 +19,7 @@ export function TrendingList({ videos }: { videos: Video[] }) {
               </span>
               <span className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-lg bg-charcoal sm:w-40">
                 <Image src={v.thumbnailUrl} alt="" fill sizes="160px" className="object-cover" />
-                <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 text-[11px] font-semibold tabular-nums">{formatDuration(v.durationSec)}</span>
+                {v.durationSec > 0 && <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 text-[11px] font-semibold tabular-nums">{formatDuration(v.durationSec)}</span>}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-[14px] font-semibold leading-snug">{v.title}</span>

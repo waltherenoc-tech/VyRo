@@ -48,7 +48,7 @@ export function HomeFeed() {
 
 function AllFeed({ signals, hidden, hydrated }: { signals: ReturnType<typeof useLibrary>["signals"]; hidden: string[]; hydrated: boolean }) {
   const trending = useMemo(() => catalog.trending(10), []);
-  const spotlight = useMemo(() => trending.find((v) => v.playback.provider === "demo" && v.playback.kind === "mp4") ?? trending[0], [trending]);
+  const spotlight = useMemo(() => trending[0], [trending]);
   const personalized = hydrated && hasSignals(signals);
   const recommended = useMemo(
     () => recommend(catalog.allVideos(), signals, { limit: 13 }).filter((v) => v.id !== spotlight.id).slice(0, 12),

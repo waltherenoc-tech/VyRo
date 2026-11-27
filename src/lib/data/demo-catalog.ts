@@ -1,7 +1,7 @@
 /**
  * Demo catalog used while Supabase and the streaming provider are not connected.
  * Thumbnails come from picsum.photos and playback uses public sample media
- * (Blender open movies via Google's sample bucket and Mux's public HLS test streams).
+ * (public HLS test streams from Mux, Apple and Unified Streaming).
  * Every record has the same shape as the planned database rows.
  */
 import type { Category, Comment, Creator, PlaybackRef, Short, Video } from "../types";
@@ -11,27 +11,21 @@ const H = 3_600_000;
 const ago = (hours: number) => new Date(BASE - hours * H).toISOString();
 const img = (seed: string, w = 1280, h = 720) => `https://picsum.photos/seed/vyro-${seed}/${w}/${h}`;
 
-const GTV = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample";
+// Public HLS test streams that allow cross-origin playback (verified working in the browser).
+// Google's old gtv-videos-bucket MP4 samples now return 403, so they are no longer used.
+const HLS = (url: string): PlaybackRef => ({ provider: "demo", kind: "hls", url });
 const SAMPLE_MEDIA: PlaybackRef[] = [
-  { provider: "demo", kind: "hls", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ElephantsDream.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/Sintel.mp4` },
-  { provider: "demo", kind: "hls", url: "https://test-streams.mux.dev/tos_ismc/main.m3u8" },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerBlazes.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/SubaruOutbackOnStreetAndDirt.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/TearsOfSteel.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/BigBuckBunny.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerEscapes.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/VolkswagenGTIReview.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerJoyrides.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/WeAreGoingOnBullrun.mp4` },
+  HLS("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"),
+  HLS("https://test-streams.mux.dev/tos_ismc/main.m3u8"),
+  HLS("https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"),
+  HLS("https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"),
+  HLS("https://test-streams.mux.dev/pts_shift/master.m3u8"),
 ];
 const SHORT_MEDIA: PlaybackRef[] = [
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerFun.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerMeltdowns.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerJoyrides.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerBlazes.mp4` },
-  { provider: "demo", kind: "mp4", url: `${GTV}/ForBiggerEscapes.mp4` },
+  HLS("https://test-streams.mux.dev/tos_ismc/main.m3u8"),
+  HLS("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"),
+  HLS("https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"),
+  HLS("https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"),
 ];
 
 type CreatorSeed = Omit<Creator, "avatarUrl" | "bannerUrl" | "links"> & { site?: string };
