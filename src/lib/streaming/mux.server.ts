@@ -27,7 +27,7 @@ export const muxProvider: StreamingProvider = {
       method: "POST",
       body: JSON.stringify({
         cors_origin: corsOrigin,
-        new_asset_settings: { playback_policy: ["public"], video_quality: "basic", passthrough },
+        new_asset_settings: { playback_policy: ["public"], video_quality: "basic", passthrough, static_renditions: [{ resolution: "highest" }] },
       }),
     });
     return { uploadId: data.id, uploadUrl: data.url };
@@ -44,6 +44,33 @@ export const muxProvider: StreamingProvider = {
   },
   deleteAsset: (assetId) => deleteMuxAsset(assetId),
 };
+
+interface RenditionFile { name?: string; ext?: string; status?: string; resolution?: string; filesize?: string | number }
+
+export type Mp4State = { state: "ready"; file: string; bytes?: number } | { state: "preparing" } | { state: "unavailable" };
+
+/**
+ * Returns the downloadable MP4 for an asset. If the asset has none yet, asks Mux
+ * to create one ("highest" static rendition) and reports "preparing".
+ */
+export async function ensureMp4(assetId: string): Promise<Mp4State> {
+  const asset = await mux<{ status: string; static_renditions?: { status?: string; files?: RenditionFile[] } }>(`/assets/${assetId}`);
+  if (asset.status !== "ready") return { state: "preparing" };
+  const sr = asset.static_renditions;
+  const mp4s = (sr?.files ?? []).filter((f) => (f.ext ?? f.name?.split(".").pop()) === "mp4");
+  const ready = mp4s.find((f) => (f.status ?? sr?.status) === "ready");
+  if (ready?.name) return { state: "ready", file: ready.name, bytes: ready.filesize ? Number(ready.filesize) : undefined };
+  if (mp4s.some((f) => ["preparing", "ready"].includes(f.status ?? sr?.status ?? ""))) return { state: "preparing" };
+  if (mp4s.length && mp4s.every((f) => ["skipped", "errored"].includes(f.status ?? ""))) return { state: "unavailable" };
+  const res = await fetch(`${API}/assets/${assetId}/static-renditions`, {
+    method: "POST",
+    headers: { Authorization: authHeader(), "Content-Type": "application/json" },
+    body: JSON.stringify({ resolution: "highest" }),
+  });
+  // 400/409 here usually means a rendition was requested a moment ago.
+  if (!res.ok && res.status >= 500) throw new Error(`Mux static rendition failed with ${res.status}`);
+  return { state: "preparing" };
+}
 
 export async function deleteMuxAsset(assetId: string) {
   const res = await fetch(`${API}/assets/${assetId}`, { method: "DELETE", headers: { Authorization: authHeader() } });

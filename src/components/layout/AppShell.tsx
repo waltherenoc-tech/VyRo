@@ -9,6 +9,7 @@ import { cn } from "@/lib/format";
 import { Logo } from "../brand/Logo";
 import { Header } from "./Header";
 import { MobileNav } from "./MobileNav";
+import { OfflineSupport } from "./OfflineSupport";
 import { Sidebar, SidebarContent } from "./Sidebar";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -73,6 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <MobileNav />
+      <OfflineSupport />
     </>
   );
 }

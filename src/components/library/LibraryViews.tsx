@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Clock, History, ListVideo, Plus, ThumbsUp, Trash2, Users, X } from "lucide-react";
+import { ArrowDownToLine, ChevronRight, Clock, History, ListVideo, Plus, ThumbsUp, Trash2, Users, X } from "lucide-react";
 import type { Video } from "@/lib/types";
 import { catalog } from "@/lib/services/catalog";
 import { useCatalogVersion } from "@/lib/data/useCatalogVersion";
@@ -166,6 +166,11 @@ export function LibraryView() {
   return (
     <div className="mx-auto max-w-[1800px] space-y-12 px-4 py-6 sm:px-6">
       <PageHeader title="My Library" note={DEVICE_NOTE} />
+      <Link href="/downloads" className="flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-3.5 hover:bg-graphite">
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-volt text-volt-ink"><ArrowDownToLine className="h-5 w-5" /></span>
+        <span className="flex-1"><span className="block font-semibold">Downloads</span><span className="block text-[13px] text-fog">Watch without internet</span></span>
+        <ChevronRight className="h-5 w-5 text-fog" />
+      </Link>
       <Shelf title="History" href="/history" icon={History} ids={lib.history.map((h) => h.videoId)} empty="Videos you watch will appear here." />
       <Shelf title="Watch Later" href="/watch-later" icon={Clock} ids={lib.watchLater} empty="Nothing saved for later yet." />
       <Shelf title="Liked Videos" href="/liked" icon={ThumbsUp} ids={lib.liked.filter((id) => catalog.getVideo(id))} empty="Videos you like will appear here." />
