@@ -19,6 +19,7 @@ import { CategoryChips } from "./CategoryChips";
 import { Rail, SectionHeader } from "./Rail";
 import { Spotlight } from "./Spotlight";
 import { TrendingList } from "./TrendingList";
+import { YouTubeResults } from "../youtube/YouTubeResults";
 
 function parseCategory(v: string | null): Category | "All" {
   return v && (CATEGORIES as readonly string[]).includes(v) ? (v as Category) : "All";
@@ -40,7 +41,13 @@ export function HomeFeed() {
     <div className="mx-auto max-w-[1800px] px-4 sm:px-6">
       <CategoryChips value={category} onChange={setCategory} />
       {catalog.allVideos().length === 0 ? (
-        <EmptyState icon={Upload} title="No videos yet" body="VYRO is brand new. Upload the first video and it shows up here for everyone." action={<Link href="/upload" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">Upload a video</Link>} />
+        <div className="space-y-10 pb-8 pt-2">
+          <EmptyState icon={Upload} title="No VYRO uploads yet" body="Upload the first video and it shows up here for everyone. Until then, watch anything from YouTube right here." action={<Link href="/upload" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">Upload a video</Link>} />
+          <section>
+            <SectionHeader title="Popular on YouTube" note={category === "All" ? "Real videos from YouTube, playing inside VYRO" : `${category} on YouTube`} />
+            <YouTubeResults key={category} query={category === "All" ? "trending" : category} />
+          </section>
+        </div>
       ) : category === "All" ? <AllFeed key={cv} signals={signals} hidden={hidden} hydrated={hydrated} /> : <CategoryFeed key={`${category}-${cv}`} category={category} hidden={hidden} />}
     </div>
   );

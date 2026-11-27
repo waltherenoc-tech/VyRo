@@ -3,9 +3,7 @@
  * Today it is backed by the in-memory demo catalog. In Phase 8 a Supabase
  * implementation of the same interface replaces it (see docs/ARCHITECTURE.md).
  */
-import { demoCommentsFor } from "../data/demo-catalog";
-import { isReal, registry } from "../data/registry";
-import { videos as demoVideos } from "../data/demo-catalog";
+import { registry } from "../data/registry";
 import type { Category, Comment, Creator, Playlist, Short, Video } from "../types";
 
 export type SortOrder = "relevance" | "newest" | "views";
@@ -126,18 +124,9 @@ export const catalog: CatalogService = {
       .map((x) => x.v);
   },
   recent: (limit = 8) => [...R.videos].sort(byNewest).slice(0, limit),
-  comments(videoId) {
-    const v = R.videos.find((x) => x.id === videoId);
-    return v && !isReal(v.id) ? demoCommentsFor(v) : [];
-  },
-  shortComments(shortId) {
-    const s = R.shorts.find((x) => x.id === shortId);
-    if (!s) return [];
-    // Demo: reuse the comment generator with the short's creator and engagement.
-    if (isReal(shortId)) return [];
-    const pseudo = { ...demoVideos[0], id: s.id, creatorId: s.creatorId, likes: s.likes };
-    return demoCommentsFor(pseudo);
-  },
+  // Real comments live in Supabase and are loaded by the Comments component.
+  comments: () => [],
+  shortComments: () => [],
   creatorPlaylists: creatorPlaylistsFor,
   search({ query, category = "All", sort = "relevance", uploaded = "any", duration = "any" }) {
     const terms = normalize(query).split(/\s+/).filter(Boolean);

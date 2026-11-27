@@ -29,12 +29,12 @@ export default function ExplorePage() {
             const list = videos.filter((v) => v.category === c);
             const top = [...list].sort((a, b) => b.views - a.views)[0];
             return (
-              <Link key={c} href={`/?c=${c}`} className="group relative block aspect-[16/10] overflow-hidden rounded-[var(--radius-card)] bg-charcoal">
+              <Link key={c} href={list.length ? `/?c=${c}` : `/search?q=${encodeURIComponent(c)}`} className="group relative block aspect-[16/10] overflow-hidden rounded-[var(--radius-card)] bg-charcoal">
                 {top?.thumbnailUrl && <Image src={top.thumbnailUrl} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover opacity-60 transition-[opacity,transform] duration-300 group-hover:scale-[1.03] group-hover:opacity-80" />}
                 <span className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
                 <span className="absolute bottom-3 left-4">
                   <span className="block font-display text-xl font-bold tracking-tight">{c}</span>
-                  <span className="text-xs text-fog">{list.length} videos, {formatCount(list.reduce((n, v) => n + v.views, 0))} views</span>
+                  <span className="text-xs text-fog">{list.length ? `${list.length} videos, ${formatCount(list.reduce((n, v) => n + v.views, 0))} views` : "Search on YouTube"}</span>
                 </span>
               </Link>
             );
@@ -42,15 +42,15 @@ export default function ExplorePage() {
         </div>
       </section>
 
-      <section>
+      {rising.length > 0 && <section>
         <SectionHeader title="Rising creators" note="Smaller channels growing fast. Subscribe early." />
         <Rail label="Rising creators">{rising.map((c) => <CreatorCard key={c.id} creator={c} />)}</Rail>
-      </section>
+      </section>}
 
-      <section>
+      {deep.length > 0 && <section>
         <SectionHeader title="Worth the long watch" note="Twenty minutes or more" />
         <VideoGrid>{deep.map((v) => <VideoCard key={v.id} video={v} />)}</VideoGrid>
-      </section>
+      </section>}
     </div>
   );
 }

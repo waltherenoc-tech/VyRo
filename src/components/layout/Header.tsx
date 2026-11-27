@@ -7,8 +7,6 @@ import { useEffect, useCallback } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { addContent } from "@/lib/data/registry";
 import { channelToCreator, type ChannelRow } from "@/lib/services/remote";
-import { catalog } from "@/lib/services/catalog";
-import { demoNotifications } from "@/lib/data/notifications";
 import { useLibrary } from "@/lib/store/library";
 import { useSession } from "@/lib/store/session";
 import { cn, timeAgo } from "@/lib/format";
@@ -20,10 +18,10 @@ import { SearchBar } from "./SearchBar";
 
 interface Item { id: string; text: string; href: string; createdAt: string; actorName?: string; actorAvatar?: string; thumb?: string; unread: boolean }
 
-/** Real notifications from Supabase for signed-in users; demo items otherwise. */
+/** Real notifications from Supabase for signed-in users; nothing otherwise. */
 function useNotifications() {
   const { user, mode } = useSession();
-  const { readNotifications, markNotificationsRead, hydrated } = useLibrary();
+  const { markNotificationsRead } = useLibrary();
   const [remote, setRemote] = useState<Item[] | null>(null);
   const sb = mode === "supabase" && user ? getSupabase() : null;
 
@@ -67,10 +65,7 @@ function useNotifications() {
     };
   }
   return {
-    items: demoNotifications.map<Item>((n) => {
-      const actor = n.actorCreatorId ? catalog.getCreator(n.actorCreatorId) : undefined;
-      return { id: n.id, text: n.text, href: n.href, createdAt: n.createdAt, actorName: actor?.name, thumb: n.thumbnailUrl?.replace("1280/720", "192/108"), unread: hydrated && !readNotifications.includes(n.id) };
-    }),
+    items: [] as Item[],
     markRead: async (ids: string[]) => markNotificationsRead(ids),
   };
 }

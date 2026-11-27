@@ -5,6 +5,7 @@ import { Airplay, Cast, Check, Loader2, Maximize, Minimize, Pause, PictureInPict
 import type { PlaybackSource } from "@/lib/streaming/playback";
 import { cn, formatDuration } from "@/lib/format";
 import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
+import { shouldUseNativeHls } from "@/lib/streaming/attach";
 
 type HlsLike = {
   levels: { height: number }[];
@@ -88,7 +89,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
     setWaiting(true);
     setLevels([]);
     setLevel(-1);
-    if (source.kind === "hls" && !el.canPlayType("application/vnd.apple.mpegurl")) {
+    if (source.kind === "hls" && !shouldUseNativeHls(el)) {
       import("hls.js").then(({ default: Hls }) => {
         if (cancelled) return;
         if (!Hls.isSupported()) return setError(true);

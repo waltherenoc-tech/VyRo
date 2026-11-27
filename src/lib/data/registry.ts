@@ -1,18 +1,14 @@
 /**
  * In-memory content registry shared by the whole client.
- * Starts with the demo catalog (unless NEXT_PUBLIC_SHOW_DEMO_CONTENT=false) and is
- * extended with real content loaded from Supabase. Components subscribe through
+ * Holds only real content loaded from Supabase (no invented channels or videos). Components subscribe through
  * useCatalogVersion() so they re-render when real content arrives.
  */
-import { creators as demoCreators, shorts as demoShorts, videos as demoVideos } from "./demo-catalog";
 import type { Creator, Short, Video } from "../types";
 
-export const SHOW_DEMO = process.env.NEXT_PUBLIC_SHOW_DEMO_CONTENT !== "false";
-
 export const registry = {
-  videos: (SHOW_DEMO ? [...demoVideos] : []) as Video[],
-  shorts: (SHOW_DEMO ? [...demoShorts] : []) as Short[],
-  creators: [...demoCreators] as Creator[], // demo creators stay resolvable for old links
+  videos: [] as Video[],
+  shorts: [] as Short[],
+  creators: [] as Creator[],
 };
 
 let version = 0;
