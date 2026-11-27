@@ -77,6 +77,7 @@ function ShortItem({ short, active, shared }: { short: Short; active: boolean; s
               poster={short.posterUrl}
               loop
               playsInline
+              {...{ "x-webkit-airplay": "allow" }}
               muted={shared.muted}
               preload="none"
               onClick={() => { const el = ref.current; if (!el) return; if (el.paused) { el.play(); setPaused(false); } else { el.pause(); setPaused(true); } }}

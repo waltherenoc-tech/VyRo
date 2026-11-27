@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, Settings, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Airplay, Cast, Check, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, Settings, Tv, Volume1, Volume2, VolumeX } from "lucide-react";
 import type { PlaybackSource } from "@/lib/streaming/playback";
 import { cn, formatDuration } from "@/lib/format";
 import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
@@ -14,6 +14,14 @@ type HlsLike = {
   on(event: string, cb: (...args: unknown[]) => void): void;
   destroy(): void;
 };
+
+interface RemotePlaybackLike {
+  watchAvailability?: (cb: (available: boolean) => void) => Promise<number>;
+  cancelWatchAvailability?: (id?: number) => Promise<void>;
+  prompt: () => Promise<void>;
+  onconnect: (() => void) | null;
+  ondisconnect: (() => void) | null;
+}
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -65,6 +73,9 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
   const [levels, setLevels] = useState<number[]>([]); // heights
   const [level, setLevel] = useState(-1); // -1 auto
   const [pipSupported, setPipSupported] = useState(false);
+  const [airplayAvailable, setAirplayAvailable] = useState(false);
+  const [castAvailable, setCastAvailable] = useState(false);
+  const [onTv, setOnTv] = useState(false);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -105,6 +116,43 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
       el.load();
     };
   }, [source.url, source.kind, autoPlay, attempt]);
+
+  // AirPlay (Safari on Mac, iPhone, iPad) and Remote Playback / Chromecast (Chrome, Android).
+  useEffect(() => {
+    const el = video.current as (HTMLVideoElement & { webkitCurrentPlaybackTargetIsWireless?: boolean }) | null;
+    if (!el) return;
+    const onAvail = (e: Event) => setAirplayAvailable((e as Event & { availability?: string }).availability === "available");
+    const onWireless = () => setOnTv(Boolean(el.webkitCurrentPlaybackTargetIsWireless));
+    const hasAirplay = typeof window !== "undefined" && "WebKitPlaybackTargetAvailabilityEvent" in window;
+    if (hasAirplay) {
+      el.addEventListener("webkitplaybacktargetavailabilitychanged", onAvail);
+      el.addEventListener("webkitcurrentplaybacktargetiswirelesschanged", onWireless);
+    }
+    const remote = (el as HTMLVideoElement & { remote?: RemotePlaybackLike }).remote;
+    let watchId: number | undefined;
+    if (!hasAirplay && remote?.watchAvailability) {
+      remote.watchAvailability((a) => setCastAvailable(a)).then((id) => (watchId = id)).catch(() => setCastAvailable(false));
+      remote.onconnect = () => setOnTv(true);
+      remote.ondisconnect = () => setOnTv(false);
+    }
+    return () => {
+      if (hasAirplay) {
+        el.removeEventListener("webkitplaybacktargetavailabilitychanged", onAvail);
+        el.removeEventListener("webkitcurrentplaybacktargetiswirelesschanged", onWireless);
+      }
+      if (remote && watchId !== undefined) remote.cancelWatchAvailability?.(watchId).catch(() => {});
+    };
+  }, [source.url]);
+
+  const showAirplayPicker = useCallback(() => {
+    const el = video.current as (HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void }) | null;
+    el?.webkitShowPlaybackTargetPicker?.();
+  }, []);
+
+  const showCastPicker = useCallback(() => {
+    const el = video.current as (HTMLVideoElement & { remote?: RemotePlaybackLike }) | null;
+    el?.remote?.prompt().catch(() => {});
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection after mount
@@ -208,6 +256,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
         poster={poster}
         playsInline
         preload="metadata"
+        {...{ "x-webkit-airplay": "allow" }}
         className="h-full w-full"
         onClick={togglePlay}
         onDoubleClick={toggleFullscreen}
@@ -225,7 +274,17 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
         onError={() => source.kind === "mp4" && setError(true)}
       />
 
-      {waiting && !error && (
+      {onTv && (
+        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/80 text-center">
+          <div>
+            <Tv className="mx-auto h-10 w-10 text-volt" />
+            <p className="mt-3 font-semibold">Playing on your TV</p>
+            <p className="mt-1 text-sm text-fog">Use the controls here to play, pause and seek.</p>
+          </div>
+        </div>
+      )}
+
+      {waiting && !error && !onTv && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <Loader2 className="h-12 w-12 animate-spin text-paper/80" />
         </div>
@@ -336,6 +395,16 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
                 </div>
               )}
             </div>
+            {airplayAvailable && (
+              <button onClick={showAirplayPicker} aria-label="AirPlay" title="AirPlay" className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", onTv && "text-volt")}>
+                <Airplay className="h-5 w-5" />
+              </button>
+            )}
+            {castAvailable && (
+              <button onClick={showCastPicker} aria-label="Cast to TV" title="Cast to TV" className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", onTv && "text-volt")}>
+                <Cast className="h-5 w-5" />
+              </button>
+            )}
             {pipSupported && (
               <button onClick={togglePip} aria-label="Picture in picture (i)" className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
                 <PictureInPicture2 className="h-5 w-5" />
