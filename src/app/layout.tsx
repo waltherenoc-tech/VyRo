@@ -9,12 +9,18 @@ import { SessionProvider } from "@/lib/store/session";
 export const metadata: Metadata = {
   title: { default: "VYRO — Watch. Create. Discover.", template: "%s · VYRO" },
   description: "VYRO is a video platform where creators and viewers connect, discover content and grow together.",
-  icons: { icon: "/icon.svg" },
+  applicationName: "VYRO",
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "VYRO", statusBarStyle: "black" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#000000",
   colorScheme: "dark",
+  viewportFit: "cover",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

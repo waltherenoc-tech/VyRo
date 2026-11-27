@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main
         id="main"
         className={cn(
-          "min-h-dvh pt-[var(--header-h)] pb-[calc(var(--mobile-nav-h)+16px)] md:pb-10",
+          "min-h-dvh pt-[var(--header-h)] pb-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+16px)] md:pb-10",
           !immersive && (sidebarCollapsed ? "md:pl-[76px]" : "md:pl-[76px] lg:pl-[244px]"),
           pathname.startsWith("/shorts") && "pb-0 md:pb-0",
         )}

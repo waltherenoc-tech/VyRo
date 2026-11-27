@@ -18,7 +18,7 @@ export function MobileNav() {
   const pathname = usePathname();
   const onShorts = pathname.startsWith("/shorts");
   return (
-    <nav aria-label="Primary" className={cn("fixed inset-x-0 bottom-0 z-40 flex h-[var(--mobile-nav-h)] items-stretch border-t pb-[env(safe-area-inset-bottom)] md:hidden", onShorts ? "border-white/10 bg-black" : "border-steel bg-ink/95 backdrop-blur-xl")}>
+    <nav aria-label="Primary" className={cn("fixed inset-x-0 bottom-0 z-40 flex h-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom))] items-stretch border-t pb-[env(safe-area-inset-bottom)] md:hidden", onShorts ? "border-white/10 bg-black" : "border-steel bg-ink/95 backdrop-blur-xl")}>
       {items.map(({ href, label, icon: Icon, primary }) => {
         const active = isActive(pathname, href);
         return (

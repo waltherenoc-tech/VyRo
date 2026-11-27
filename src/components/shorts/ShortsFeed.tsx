@@ -55,7 +55,7 @@ function ShortItem({ short, active, shared }: { short: Short; active: boolean; s
   const circle = "grid h-12 w-12 place-items-center rounded-full bg-white/10 backdrop-blur hover:bg-white/20 md:bg-graphite md:hover:bg-steel";
 
   return (
-    <section data-short-id={short.id} aria-label={short.caption} className="flex h-[calc(100dvh-var(--header-h)-var(--mobile-nav-h))] snap-start snap-always items-center justify-center md:h-[calc(100dvh-var(--header-h))] md:py-4">
+    <section data-short-id={short.id} aria-label={short.caption} className="flex h-[calc(100dvh-var(--header-h)-var(--mobile-nav-h)-env(safe-area-inset-bottom))] snap-start snap-always items-center justify-center md:h-[calc(100dvh-var(--header-h))] md:py-4">
       <div className="relative flex h-full items-end gap-4">
         <div className="relative h-full aspect-[9/16] max-w-[100vw] overflow-hidden bg-charcoal md:rounded-[18px]">
           {src.kind === "youtube" ? (
@@ -213,7 +213,7 @@ export function ShortsFeed() {
 
   return (
     <div className="relative bg-black">
-      <div ref={scroller} className="no-scrollbar h-[calc(100dvh-var(--header-h)-var(--mobile-nav-h))] snap-y snap-mandatory overflow-y-scroll overscroll-contain md:h-[calc(100dvh-var(--header-h))]">
+      <div ref={scroller} className="no-scrollbar h-[calc(100dvh-var(--header-h)-var(--mobile-nav-h)-env(safe-area-inset-bottom))] snap-y snap-mandatory overflow-y-scroll overscroll-contain md:h-[calc(100dvh-var(--header-h))]">
         {shorts.map((s) => <ShortItem key={s.id} short={s} active={s.id === activeId} shared={shared} />)}
       </div>
 
