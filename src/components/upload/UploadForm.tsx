@@ -113,6 +113,7 @@ export function UploadForm() {
       });
       if (res.status === 401) throw new Error("Your session expired. Sign in again, then retry.");
       if (res.status === 429) throw new Error("You've started a lot of uploads in the last hour. Try again later.");
+      if (res.status === 402) throw new Error("Free accounts can upload 5 videos every 30 days. Get VYRO Premium for unlimited uploads.");
       if (!res.ok) throw new Error("Couldn't start the upload. Try again in a moment.");
       const { videoId, uploadUrl } = (await res.json()) as { videoId: string; uploadUrl: string };
 
@@ -347,7 +348,11 @@ function StatusPanel({ status, onRetry, onCancel }: { status: Status; onRetry: (
       <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/[0.06] p-4 text-sm">
         <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4 text-danger" />Upload failed</p>
         <p className="mt-1.5 text-fog">{status.message}</p>
-        <button type="button" onClick={onRetry} className="mt-2 font-semibold text-paper hover:text-volt">Try again</button>
+        {status.message.includes("Premium") ? (
+          <Link href="/premium" className="mt-3 inline-flex h-9 items-center rounded-full bg-volt px-4 text-sm font-semibold text-volt-ink">Get Premium</Link>
+        ) : (
+          <button type="button" onClick={onRetry} className="mt-2 font-semibold text-paper hover:text-volt">Try again</button>
+        )}
       </div>
     );
   if (status.stage === "ready")

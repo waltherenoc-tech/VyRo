@@ -18,6 +18,7 @@ Node 20+ required. Keys go in `.env.local` locally and in Vercel â†’ Settings â†
 | `SUPABASE_SECRET_KEY` | server only | creating videos and marking them ready |
 | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET` | server only | real uploads and streaming |
 | `MUX_WEBHOOK_SECRET` | server only | videos go live even if the uploader closes the tab |
+| `YOUTUBE_API_KEY` | server only | search all of YouTube and watch results in VYRO (YouTube's embedded player) |
 | `NEXT_PUBLIC_SHOW_DEMO_CONTENT` | browser | `false` hides the sample catalog |
 
 Without keys the app runs in a clearly labeled demo mode.

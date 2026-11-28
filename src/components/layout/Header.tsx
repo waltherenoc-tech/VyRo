@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { Suspense, useState } from "react";
-import { Bell, LayoutDashboard, LogOut, Menu, Plus, Search, Library, Upload, UserRound, Tv } from "lucide-react";
+import { Bell, Crown, LayoutDashboard, LogOut, Menu, Plus, Search, Library, Upload, UserRound, Tv } from "lucide-react";
 import { useEffect, useCallback } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { addContent } from "@/lib/data/registry";
 import { channelToCreator, type ChannelRow } from "@/lib/services/remote";
 import { useLibrary } from "@/lib/store/library";
 import { useSession } from "@/lib/store/session";
+import { usePremium } from "@/lib/billing/usePremium";
 import { cn, timeAgo } from "@/lib/format";
 import { Logo } from "../brand/Logo";
 import { Avatar } from "../ui/Avatar";
@@ -121,6 +122,7 @@ function Notifications() {
 
 function Account() {
   const { user, ready, signOut, mode } = useSession();
+  const premium = usePremium();
   const toast = useToast();
   if (!ready) return <div className="h-8 w-8 rounded-full bg-graphite" />;
   if (!user)
@@ -147,12 +149,14 @@ function Account() {
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
               <p className="truncate text-xs text-fog">@{user.handle}</p>
+              {premium.premium && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-volt px-2 py-px text-[11px] font-bold text-volt-ink"><Crown className="h-3 w-3" />Premium</p>}
               {mode === "demo" && <p className="mt-1 text-[11px] text-volt">Demo profile on this device</p>}
             </div>
           </div>
           <div className="py-1">
             {mode === "supabase" && <MenuItem icon={Tv} href={`/channel/${user.handle}`} onClick={close}>Your channel</MenuItem>}
             {mode === "supabase" && <MenuItem icon={LayoutDashboard} href="/studio" onClick={close}>VYRO Studio</MenuItem>}
+            {mode === "supabase" && <MenuItem icon={Crown} href="/premium" onClick={close}>{premium.premium ? "Your Premium" : "Get Premium"}</MenuItem>}
             <MenuItem icon={Library} href="/library" onClick={close}>My Library</MenuItem>
             <MenuItem icon={Upload} href="/upload" onClick={close}>Upload video</MenuItem>
             <MenuItem icon={LogOut} onClick={async () => { close(); await signOut(); toast("Signed out"); }}>Sign out</MenuItem>

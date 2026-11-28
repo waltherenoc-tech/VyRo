@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowDownToLine, CheckCircle2, Loader2 } from "lucide-react";
 import type { Video } from "@/lib/types";
 import { DOWNLOAD_ERRORS, downloadVideo, useDownloads } from "@/lib/offline/downloads";
+import { usePremium } from "@/lib/billing/usePremium";
 import { useToast } from "../ui/Toast";
 
 const pill = "inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel";
@@ -14,6 +15,7 @@ export function DownloadButton({ video, creatorName }: { video: Video; creatorNa
   const toast = useToast();
   const saved = metas.some((m) => m.id === video.id);
   const progress = active.get(video.id);
+  const premium = usePremium();
 
   if (saved)
     return (
@@ -27,6 +29,13 @@ export function DownloadButton({ video, creatorName }: { video: Video; creatorNa
         <Loader2 className="h-[18px] w-[18px] animate-spin text-volt" />
         {progress.phase === "preparing" ? "Preparing…" : progress.phase === "saving" ? "Saving…" : `${progress.pct}%`}
       </span>
+    );
+  if (premium.enabled && !premium.premium)
+    return (
+      <Link href="/premium" className={pill} title="Downloads are part of VYRO Premium">
+        <ArrowDownToLine className="h-[18px] w-[18px]" /> Download
+        <span className="rounded-full bg-volt px-1.5 py-px text-[11px] font-bold text-volt-ink">Premium</span>
+      </Link>
     );
   return (
     <button

@@ -57,7 +57,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
           ))}
           <div className="my-3 h-px bg-steel/70" />
           <p className="px-3 pb-6 text-[12px] leading-relaxed text-mist">
-            VYRO preview build. Demo content from open sample media.
+            VYRO. Watch. Create. Discover.
           </p>
         </>
       )}

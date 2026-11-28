@@ -5,6 +5,7 @@
  * Files or Photos app, and are played back from there without internet.
  */
 import { useSyncExternalStore } from "react";
+import { authedFetch } from "../services/remote";
 
 export interface DownloadMeta {
   id: string;
@@ -112,7 +113,7 @@ export async function downloadVideo(v: { id: string; title: string; creatorName:
 
     let info: { state?: string; url?: string; bytes?: number | null; error?: string } = {};
     for (let i = 0; i < 120; i++) {
-      const r = await fetch(`/api/videos/${v.id}/download`, { cache: "no-store" });
+      const r = await authedFetch(`/api/videos/${v.id}/download`, { cache: "no-store" });
       info = await r.json().catch(() => ({ error: "bad_response" }));
       if (!r.ok || info.error) throw new Error(info.error ?? "download_failed");
       if (info.state === "ready") break;
@@ -148,6 +149,8 @@ export const DOWNLOAD_ERRORS: Record<string, string> = {
   not_configured: "Downloads need the video host to be connected.",
   not_downloadable: "This video can't be downloaded.",
   not_found: "This video isn't available.",
+  unauthorized: "Sign in to download videos.",
+  premium_required: "Downloads are part of VYRO Premium.",
   no_space: "Not enough space on this device.",
   timeout: "The download took too long to prepare. Try again in a few minutes.",
 };

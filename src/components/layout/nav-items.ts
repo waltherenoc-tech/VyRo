@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Clock, Compass, History, Home, Library, ThumbsUp, Users, Zap, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, Clock, Crown, Compass, History, Home, Library, ThumbsUp, Users, Zap, type LucideIcon } from "lucide-react";
 
 export interface NavItem { href: string; label: string; icon: LucideIcon }
 
@@ -15,6 +15,7 @@ export const LIBRARY_NAV: NavItem[] = [
   { href: "/watch-later", label: "Watch Later", icon: Clock },
   { href: "/liked", label: "Liked Videos", icon: ThumbsUp },
   { href: "/downloads", label: "Downloads", icon: ArrowDownToLine },
+  { href: "/premium", label: "VYRO Premium", icon: Crown },
 ];
 
 export const isActive = (pathname: string, href: string) =>
