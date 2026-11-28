@@ -12,7 +12,7 @@ interface Sub {
   metadata?: { user_id?: string };
 }
 
-/** Stripe → VYRO: keeps public.subscriptions in step with the customer's subscription. */
+/** Stripe → VYRO: keeps public.premium_subscriptions in step with the customer's subscription. */
 export async function POST(req: Request) {
   const raw = await req.text();
   if (!verifyStripeSignature(raw, req.headers.get("stripe-signature"))) return NextResponse.json({ error: "bad_signature" }, { status: 400 });
@@ -38,13 +38,13 @@ export async function POST(req: Request) {
 
   userId ??= sub.metadata?.user_id;
   if (!userId) {
-    const { data } = await admin.from("subscriptions").select("user_id").eq("stripe_customer_id", sub.customer).maybeSingle();
+    const { data } = await admin.from("premium_subscriptions").select("user_id").eq("stripe_customer_id", sub.customer).maybeSingle();
     userId = data?.user_id;
   }
   if (!userId) return NextResponse.json({ error: "unknown_customer" }, { status: 200 });
 
   const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
-  const { error } = await admin.from("subscriptions").upsert({
+  const { error } = await admin.from("premium_subscriptions").upsert({
     user_id: userId,
     stripe_customer_id: sub.customer,
     stripe_subscription_id: sub.id,

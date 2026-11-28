@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   if (!admin || !isStripeConfigured()) return NextResponse.json({ error: "not_configured" }, { status: 501 });
   const userId = await getUserIdFromRequest(req);
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  const { data: row } = await admin.from("subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
+  const { data: row } = await admin.from("premium_subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
   if (!row?.stripe_customer_id) return NextResponse.json({ error: "no_subscription" }, { status: 404 });
   try {
     const s = await stripe<{ url: string }>("/billing_portal/sessions", { customer: row.stripe_customer_id, return_url: `${siteUrl(req)}/premium` });

@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   if (!admin || !userId) return NextResponse.json({ enabled, premium: false, status: "none" });
   const [{ data: premium }, { data: row }] = await Promise.all([
     admin.rpc("is_premium", { p_user: userId }),
-    admin.from("subscriptions").select("status, plan, current_period_end, cancel_at_period_end, stripe_customer_id").eq("user_id", userId).maybeSingle(),
+    admin.from("premium_subscriptions").select("status, plan, current_period_end, cancel_at_period_end, stripe_customer_id").eq("user_id", userId).maybeSingle(),
   ]);
   return NextResponse.json({
     enabled,

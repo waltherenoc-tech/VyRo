@@ -62,11 +62,11 @@ export async function isPremium(admin: SupabaseClient, userId: string): Promise<
 
 /** Returns the Stripe customer for a user, creating and remembering it if needed. */
 export async function customerFor(admin: SupabaseClient, userId: string): Promise<string> {
-  const { data: row } = await admin.from("subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
+  const { data: row } = await admin.from("premium_subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
   if (row?.stripe_customer_id) return row.stripe_customer_id;
   const { data: u } = await admin.auth.admin.getUserById(userId);
   const c = await stripe<{ id: string }>("/customers", { email: u.user?.email, metadata: { user_id: userId } });
-  await admin.from("subscriptions").upsert({ user_id: userId, stripe_customer_id: c.id, updated_at: new Date().toISOString() });
+  await admin.from("premium_subscriptions").upsert({ user_id: userId, stripe_customer_id: c.id, updated_at: new Date().toISOString() });
   return c.id;
 }
 
