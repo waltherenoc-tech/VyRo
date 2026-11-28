@@ -13,6 +13,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Skeleton } from "../ui/Skeleton";
 import { useToast } from "../ui/Toast";
 import { YouTubeResults, type YouTubeItem } from "./YouTubeResults";
+import { WatchOnTv } from "./WatchOnTv";
 
 /** Watch page for any YouTube video, played with YouTube's official embedded player. */
 export function YouTubeWatch({ id }: { id: string }) {
@@ -74,6 +75,7 @@ export function YouTubeWatch({ id }: { id: string }) {
                   <button onClick={async () => { const r = await shareLink(`/yt/${id}`, item.title); if (r === "copied") toast("Link copied"); }} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel">
                     <Share2 className="h-[18px] w-[18px]" />Share
                   </button>
+                  <WatchOnTv videoId={id} />
                   <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel">
                     <ExternalLink className="h-[18px] w-[18px]" />Open on YouTube
                   </a>

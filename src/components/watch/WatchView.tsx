@@ -21,6 +21,7 @@ import { VideoRow } from "../video/VideoCard";
 import { SaveDialog } from "../video/SaveDialog";
 import { Comments } from "./Comments";
 import { DownloadButton } from "./DownloadButton";
+import { WatchOnTv } from "../youtube/WatchOnTv";
 import { Player } from "./Player";
 
 const pill = "inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel";
@@ -56,7 +57,10 @@ export function WatchView({ video }: { video: Video }) {
         <Player source={source} poster={posterFor(video.playback, video.thumbnailUrl)} title={video.title} onProgress={onProgress} />
         <div className="px-4 sm:px-0">
           {source.kind === "youtube" && (
-            <p className="mt-2 text-xs text-mist">Plays from YouTube with YouTube&apos;s player. Views, likes and comments here are counted on VYRO.</p>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-mist">Plays from YouTube with YouTube&apos;s player. Views, likes and comments here are counted on VYRO.</p>
+              <WatchOnTv videoId={source.url} />
+            </div>
           )}
           {source.isSample && (
             <p className="mt-2 text-xs text-mist">Demo playback: a public sample clip stands in for this video until streaming is connected.</p>
