@@ -6,6 +6,7 @@ import type { PlaybackSource } from "@/lib/streaming/playback";
 import { cn, formatDuration } from "@/lib/format";
 import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
 import { shouldUseNativeHls } from "@/lib/streaming/attach";
+import { castVideo, stopCasting, useCast } from "@/lib/streaming/cast";
 
 type HlsLike = {
   levels: { height: number }[];
@@ -77,6 +78,8 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
   const [airplayAvailable, setAirplayAvailable] = useState(false);
   const [castAvailable, setCastAvailable] = useState(false);
   const [onTv, setOnTv] = useState(false);
+  // Google Cast (Chromecast / Google TV) on Chrome: Android, Windows, Mac.
+  const gcast = useCast(true);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -150,10 +153,20 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
     el?.webkitShowPlaybackTargetPicker?.();
   }, []);
 
-  const showCastPicker = useCallback(() => {
+  const showCastPicker = useCallback(async () => {
     const el = video.current as (HTMLVideoElement & { remote?: RemotePlaybackLike }) | null;
+    if (gcast.available) {
+      const ok = await castVideo({ url: source.url, title, poster, currentTime: el?.currentTime ?? 0, hls: source.kind === "hls" });
+      if (ok) el?.pause();
+      return;
+    }
     el?.remote?.prompt().catch(() => {});
-  }, []);
+  }, [gcast.available, source.url, source.kind, title, poster]);
+
+  // While Google Cast is playing on the TV, keep the phone quiet.
+  useEffect(() => {
+    if (gcast.connected) video.current?.pause();
+  }, [gcast.connected]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection after mount
@@ -275,17 +288,24 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
         onError={() => source.kind === "mp4" && setError(true)}
       />
 
-      {onTv && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/80 text-center">
+      {(onTv || gcast.connected) && (
+        <div className={cn("absolute inset-0 grid place-items-center text-center", gcast.connected ? "z-20 bg-black" : "pointer-events-none bg-black/80")}>
           <div>
             <Tv className="mx-auto h-10 w-10 text-volt" />
             <p className="mt-3 font-semibold">Playing on your TV</p>
-            <p className="mt-1 text-sm text-fog">Use the controls here to play, pause and seek.</p>
+            <p className="mt-1 text-sm text-fog">
+              {gcast.connected ? "Control it from your TV remote or the Cast notification." : "Use the controls here to play, pause and seek."}
+            </p>
+            {gcast.connected && (
+              <button onClick={stopCasting} className="mt-4 inline-flex h-9 items-center rounded-full bg-paper px-4 text-sm font-semibold text-ink">
+                Stop casting
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {waiting && !error && !onTv && (
+      {waiting && !error && !onTv && !gcast.connected && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <Loader2 className="h-12 w-12 animate-spin text-paper/80" />
         </div>
@@ -401,8 +421,8 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
                 <Airplay className="h-5 w-5" />
               </button>
             )}
-            {castAvailable && (
-              <button onClick={showCastPicker} aria-label="Cast to TV" title="Cast to TV" className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", onTv && "text-volt")}>
+            {(castAvailable || gcast.available) && (
+              <button onClick={showCastPicker} aria-label="Cast to TV" title="Cast to TV" className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", (onTv || gcast.connected) && "text-volt")}>
                 <Cast className="h-5 w-5" />
               </button>
             )}
