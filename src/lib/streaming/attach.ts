@@ -3,15 +3,28 @@
 import type { PlaybackSource } from "./playback";
 
 /**
- * Native HLS only on Apple's Safari (needed for AirPlay). Recent Chrome versions report
- * "maybe" for HLS but fail on some streams, so everything else uses hls.js (MSE).
+ * True on Apple's WebKit: every browser on iPhone/iPad (including VYRO installed on the
+ * home screen, whose user agent has no "Safari"), and Safari on the Mac.
+ */
+export function isAppleWebKit(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  if (/Electron|Claude/i.test(ua)) return false;
+  const iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (iOS) return true;
+  const appleVendor = /Apple/i.test(navigator.vendor ?? "");
+  return appleVendor && /Macintosh/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/i.test(ua);
+}
+
+/**
+ * Native HLS on Apple devices: it's the only path where AirPlay sends picture and sound
+ * (hls.js / MediaSource playback AirPlays audio only). Recent Chrome versions report
+ * "maybe" for HLS but fail on some streams, so everything else uses hls.js.
  */
 export function shouldUseNativeHls(el: HTMLMediaElement): boolean {
   if (typeof navigator === "undefined" || !el.canPlayType("application/vnd.apple.mpegurl")) return false;
-  const ua = navigator.userAgent;
-  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android|Electron|Claude/i.test(ua);
   const hasMse = typeof window !== "undefined" && ("MediaSource" in window || "ManagedMediaSource" in window);
-  return isSafari || !hasMse;
+  return isAppleWebKit() || !hasMse;
 }
 
 /**
