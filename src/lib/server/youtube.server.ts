@@ -95,3 +95,44 @@ export async function searchYouTube(q: string, opts: { pageToken?: string; durat
   const items = await videoDetails(data.items.map((i) => i.id.videoId).filter(Boolean));
   return { items, nextPageToken: data.nextPageToken ?? null };
 }
+
+export interface YouTubeComment {
+  id: string;
+  author: string;
+  authorAvatar: string;
+  authorChannelUrl: string;
+  text: string;
+  likes: number;
+  replies: number;
+  publishedAt: string;
+}
+
+/** Top comments of a video (1 quota unit). Returns [] when comments are turned off. */
+export async function videoComments(id: string, pageToken?: string): Promise<{ items: YouTubeComment[]; next: string | null; disabled: boolean }> {
+  const p = new URLSearchParams({ part: "snippet", videoId: id, maxResults: "20", order: "relevance", textFormat: "plainText", key: key() });
+  if (pageToken) p.set("pageToken", pageToken);
+  const res = await fetch(`${API}/commentThreads?${p}`, { next: { revalidate: 900 } });
+  if (res.status === 403) return { items: [], next: null, disabled: true };
+  if (!res.ok) throw new Error(`YouTube comments ${res.status}`);
+  const j = (await res.json()) as {
+    nextPageToken?: string;
+    items?: { id: string; snippet: { totalReplyCount: number; topLevelComment: { snippet: { authorDisplayName: string; authorProfileImageUrl: string; authorChannelUrl: string; textOriginal?: string; textDisplay: string; likeCount: number; publishedAt: string } } } }[];
+  };
+  return {
+    next: j.nextPageToken ?? null,
+    disabled: false,
+    items: (j.items ?? []).map((t) => {
+      const c = t.snippet.topLevelComment.snippet;
+      return {
+        id: t.id,
+        author: c.authorDisplayName,
+        authorAvatar: c.authorProfileImageUrl,
+        authorChannelUrl: c.authorChannelUrl,
+        text: c.textOriginal ?? decode(c.textDisplay),
+        likes: c.likeCount,
+        replies: t.snippet.totalReplyCount,
+        publishedAt: c.publishedAt,
+      };
+    }),
+  };
+}

@@ -23,6 +23,8 @@ import { Comments } from "./Comments";
 import { DownloadButton } from "./DownloadButton";
 import { WatchOnTv } from "../youtube/WatchOnTv";
 import { Player } from "./Player";
+import { StickyPlayer } from "./StickyPlayer";
+import { CommentsDrawer } from "./CommentsDrawer";
 
 const pill = "inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel";
 
@@ -54,7 +56,9 @@ export function WatchView({ video }: { video: Video }) {
   return (
     <div className="mx-auto flex max-w-[1760px] flex-col gap-6 sm:px-6 sm:pt-4 xl:flex-row">
       <div className="min-w-0 flex-1">
-        <Player source={source} poster={posterFor(video.playback, video.thumbnailUrl)} title={video.title} onProgress={onProgress} />
+        <StickyPlayer>
+          <Player source={source} poster={posterFor(video.playback, video.thumbnailUrl)} title={video.title} onProgress={onProgress} resumeId={video.id} />
+        </StickyPlayer>
         <div className="px-4 sm:px-0">
           {source.kind === "youtube" && (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -126,13 +130,15 @@ export function WatchView({ video }: { video: Video }) {
             </button>
           </div>
 
-          {/* On mobile, recommendations come before comments. */}
+          {/* On phones, comments come right under the description (tap to open), then Up next. */}
+          <CommentsDrawer count={video.commentCount} preview={catalog.comments(video.id)[0]?.body}>
+            <Comments initial={catalog.comments(video.id)} total={video.commentCount} videoId={video.id} />
+          </CommentsDrawer>
+
           <div className="mt-6 space-y-4 xl:hidden">
             <h2 className="font-display text-lg font-bold">Up next</h2>
             {up.slice(0, 8).map((v) => <VideoRow key={v.id} video={v} />)}
           </div>
-
-          <Comments initial={catalog.comments(video.id)} total={video.commentCount} videoId={video.id} />
         </div>
       </div>
 

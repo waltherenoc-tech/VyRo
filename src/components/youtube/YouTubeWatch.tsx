@@ -14,6 +14,9 @@ import { Skeleton } from "../ui/Skeleton";
 import { useToast } from "../ui/Toast";
 import { YouTubeResults, type YouTubeItem } from "./YouTubeResults";
 import { WatchOnTv } from "./WatchOnTv";
+import { YouTubeComments } from "./YouTubeComments";
+import { StickyPlayer } from "../watch/StickyPlayer";
+import { CommentsDrawer } from "../watch/CommentsDrawer";
 
 /** Watch page for any YouTube video, played with YouTube's official embedded player. */
 export function YouTubeWatch({ id }: { id: string }) {
@@ -51,7 +54,9 @@ export function YouTubeWatch({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-[1760px] flex-col gap-6 sm:px-6 sm:pt-4 xl:flex-row">
       <div className="min-w-0 flex-1">
-        <Player source={{ kind: "youtube", url: id, isSample: false }} poster="" title={item?.title ?? "YouTube video"} />
+        <StickyPlayer>
+          <Player source={{ kind: "youtube", url: id, isSample: false }} poster="" title={item?.title ?? "YouTube video"} resumeId={`yt:${id}`} />
+        </StickyPlayer>
         <div className="px-4 sm:px-0">
           {!item ? (
             <div className="mt-4 space-y-3"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-4 w-1/3" /></div>
@@ -94,6 +99,9 @@ export function YouTubeWatch({ id }: { id: string }) {
                   </>
                 )}
               </div>
+              <CommentsDrawer>
+                <YouTubeComments videoId={id} />
+              </CommentsDrawer>
             </>
           )}
         </div>

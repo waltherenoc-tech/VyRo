@@ -27,8 +27,11 @@ export function parseYouTubeId(input: string): string | null {
 
 export const isYouTubeShortUrl = (input: string) => /youtube\.com\/shorts\//i.test(input);
 
-export function youTubeEmbedUrl(id: string, opts: { autoplay?: boolean; mute?: boolean; loop?: boolean } = {}) {
+export function youTubeEmbedUrl(id: string, opts: { autoplay?: boolean; mute?: boolean; loop?: boolean; start?: number; jsapi?: boolean; origin?: string } = {}) {
   const p = new URLSearchParams({ rel: "0", modestbranding: "1", playsinline: "1" });
+  if (opts.start && opts.start > 0) p.set("start", String(Math.floor(opts.start)));
+  if (opts.jsapi) p.set("enablejsapi", "1");
+  if (opts.origin) p.set("origin", opts.origin);
   if (opts.autoplay) p.set("autoplay", "1");
   if (opts.mute) p.set("mute", "1");
   if (opts.loop) {

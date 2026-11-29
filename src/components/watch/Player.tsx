@@ -7,6 +7,10 @@ import { cn, formatDuration } from "@/lib/format";
 import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
 import { shouldUseNativeHls } from "@/lib/streaming/attach";
 import { castVideo, stopCasting, useCast } from "@/lib/streaming/cast";
+import { clearResume, formatClock, getResume, saveResume } from "@/lib/resume";
+
+/** Fired by the floating mini player's close button so whichever player is active pauses. */
+export const PAUSE_EVENT = "vyro:pause-player";
 
 type HlsLike = {
   levels: { height: number }[];
@@ -32,29 +36,122 @@ const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
  * browser lacks native support) and progressive MP4. Custom controls with keyboard
  * shortcuts: Space/K play, J/L or arrows seek, M mute, F fullscreen, I picture-in-picture.
  */
-type PlayerProps = { source: PlaybackSource; poster: string; title: string; onProgress?: (sec: number) => void; autoPlay?: boolean };
+type PlayerProps = { source: PlaybackSource; poster: string; title: string; onProgress?: (sec: number) => void; autoPlay?: boolean; /** Remember the position under this id and continue from it next time. */ resumeId?: string };
 
 export function Player(props: PlayerProps) {
   return props.source.kind === "youtube" ? <YouTubePlayer {...props} /> : <NativePlayer {...props} />;
 }
 
 /** YouTube videos play in YouTube's official embedded player (required by YouTube's terms). */
-function YouTubePlayer({ source, title, autoPlay = true }: PlayerProps) {
+interface YTPlayer { getCurrentTime(): number; getDuration(): number; getPlayerState(): number; pauseVideo(): void; seekTo(s: number, allow: boolean): void }
+type YTNamespace = { Player: new (el: HTMLIFrameElement, opts: { events: Record<string, (e: { data: number }) => void> }) => YTPlayer };
+let ytApi: Promise<YTNamespace> | null = null;
+function loadYouTubeApi(): Promise<YTNamespace> {
+  const w = window as Window & { YT?: YTNamespace & { loaded?: number }; onYouTubeIframeAPIReady?: () => void };
+  if (w.YT?.Player) return Promise.resolve(w.YT);
+  if (!ytApi) {
+    ytApi = new Promise((resolve) => {
+      const prev = w.onYouTubeIframeAPIReady;
+      w.onYouTubeIframeAPIReady = () => { prev?.(); resolve(w.YT!); };
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      s.async = true;
+      document.head.appendChild(s);
+    });
+  }
+  return ytApi;
+}
+
+function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const player = useRef<YTPlayer | null>(null);
+  const [src, setSrc] = useState<string | null>(null);
+  const [resumedAt, setResumedAt] = useState(0);
+  const key = resumeId ?? `yt:${source.url}`;
+
+  // Build the embed URL on the client so it can start where the viewer left off.
+  useEffect(() => {
+    const start = getResume(key);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- depends on this device's saved position
+    setResumedAt(start);
+    setSrc(youTubeEmbedUrl(source.url, { autoplay: autoPlay, start, jsapi: true, origin: window.location.origin }));
+  }, [source.url, autoPlay, key]);
+
+  // Track the position through YouTube's IFrame Player API.
+  useEffect(() => {
+    if (!src || !frame.current) return;
+    let alive = true;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const save = () => {
+      const p = player.current;
+      if (!p?.getCurrentTime) return;
+      try { saveResume(key, p.getCurrentTime(), p.getDuration()); } catch {}
+    };
+    loadYouTubeApi().then((YT) => {
+      if (!alive || !frame.current) return;
+      player.current = new YT.Player(frame.current, {
+        events: {
+          onStateChange: (e) => {
+            if (e.data === 0) clearResume(key); // ended
+            else if (e.data === 2) save(); // paused
+          },
+        },
+      });
+      timer = setInterval(() => { if (player.current?.getPlayerState?.() === 1) save(); }, 5000);
+    });
+    const onHide = () => { if (document.visibilityState === "hidden") save(); };
+    const onPause = () => player.current?.pauseVideo?.();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", save);
+    window.addEventListener(PAUSE_EVENT, onPause);
+    return () => {
+      alive = false;
+      save();
+      if (timer) clearInterval(timer);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", save);
+      window.removeEventListener(PAUSE_EVENT, onPause);
+      player.current = null;
+    };
+  }, [src, key]);
+
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-black sm:rounded-[16px]">
-      <iframe
-        src={youTubeEmbedUrl(source.url, { autoplay: autoPlay })}
-        title={title}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        referrerPolicy="strict-origin-when-cross-origin"
-        allowFullScreen
-        className="absolute inset-0 h-full w-full border-0"
-      />
+      {src && (
+        <iframe
+          ref={frame}
+          src={src}
+          title={title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+          className="absolute inset-0 h-full w-full border-0"
+        />
+      )}
+      {resumedAt > 0 && (
+        <ResumeNotice at={resumedAt} onStartOver={() => { clearResume(key); player.current?.seekTo?.(0, true); setResumedAt(0); }} onDone={() => setResumedAt(0)} />
+      )}
     </div>
   );
 }
 
-function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: PlayerProps) {
+/** "Continuing from 1:05 · Start over", shown for a few seconds when a video resumes. */
+function ResumeNotice({ at, onStartOver, onDone }: { at: number; onStartOver: () => void; onDone: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 6000);
+    return () => clearTimeout(t);
+  }, [onDone]);
+  return (
+    <div className="absolute left-3 top-3 z-20 flex items-center gap-2 rounded-full bg-black/80 py-1.5 pl-3.5 pr-1.5 text-[13px] text-white backdrop-blur">
+      <span>Continuing from {formatClock(at)}</span>
+      <button onClick={onStartOver} className="inline-flex h-7 items-center gap-1 rounded-full bg-white/15 px-2.5 font-semibold hover:bg-white/25">
+        <RotateCcw className="h-3.5 w-3.5" />Start over
+      </button>
+    </div>
+  );
+}
+
+function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resumeId }: PlayerProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const hls = useRef<HlsLike | null>(null);
@@ -82,6 +179,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
   const gcast = useCast(true);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [resumedAt, setResumedAt] = useState(0);
 
   // Attach source
   useEffect(() => {
@@ -120,6 +218,45 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
       el.load();
     };
   }, [source.url, source.kind, autoPlay, attempt]);
+
+  // Continue from where this video was left off, and remember the position as it plays.
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !resumeId) return;
+    const start = getResume(resumeId);
+    const onMeta = () => {
+      if (start > 0 && (!el.duration || start < el.duration - 15)) {
+        el.currentTime = start;
+        setResumedAt(start);
+      }
+    };
+    const save = () => { if (el.currentTime > 0) saveResume(resumeId, el.currentTime, el.duration || 0); };
+    const onEnded = () => clearResume(resumeId);
+    const onHide = () => { if (document.visibilityState === "hidden") save(); };
+    if (el.readyState >= 1) onMeta();
+    else el.addEventListener("loadedmetadata", onMeta, { once: true });
+    el.addEventListener("pause", save);
+    el.addEventListener("ended", onEnded);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", save);
+    const timer = setInterval(() => { if (!el.paused) save(); }, 5000);
+    return () => {
+      save();
+      clearInterval(timer);
+      el.removeEventListener("loadedmetadata", onMeta);
+      el.removeEventListener("pause", save);
+      el.removeEventListener("ended", onEnded);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [resumeId, source.url, attempt]);
+
+  // The floating mini player's close button pauses playback.
+  useEffect(() => {
+    const onPause = () => video.current?.pause();
+    window.addEventListener(PAUSE_EVENT, onPause);
+    return () => window.removeEventListener(PAUSE_EVENT, onPause);
+  }, []);
 
   // AirPlay (Safari on Mac, iPhone, iPad) and Remote Playback / Chromecast (Chrome, Android).
   useEffect(() => {
@@ -287,6 +424,10 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true }: Pl
         onPlaying={() => setWaiting(false)}
         onError={() => source.kind === "mp4" && setError(true)}
       />
+
+      {resumedAt > 0 && (
+        <ResumeNotice at={resumedAt} onStartOver={() => { if (resumeId) clearResume(resumeId); if (video.current) video.current.currentTime = 0; setResumedAt(0); }} onDone={() => setResumedAt(0)} />
+      )}
 
       {(onTv || gcast.connected) && (
         <div className={cn("absolute inset-0 grid place-items-center text-center", gcast.connected ? "z-20 bg-black" : "pointer-events-none bg-black/80")}>

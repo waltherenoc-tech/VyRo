@@ -16,6 +16,7 @@ import { Avatar } from "../ui/Avatar";
 import { MenuItem, Popover } from "../ui/Popover";
 import { useToast } from "../ui/Toast";
 import { SearchBar } from "./SearchBar";
+import { BackButton } from "./BackButton";
 
 interface Item { id: string; text: string; href: string; createdAt: string; actorName?: string; actorAvatar?: string; thumb?: string; unread: boolean }
 
@@ -184,6 +185,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
           <button onClick={onMenu} aria-label="Toggle navigation" className="hidden h-10 w-10 place-items-center rounded-full text-paper hover:bg-graphite md:grid">
             <Menu className="h-5 w-5" />
           </button>
+          <BackButton />
           <Logo className="ml-1 md:ml-0" />
         </div>
 
