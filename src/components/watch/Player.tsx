@@ -7,7 +7,7 @@ import { cn, formatDuration } from "@/lib/format";
 import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
 import { shouldUseNativeHls } from "@/lib/streaming/attach";
 import { castVideo, stopCasting, useCast } from "@/lib/streaming/cast";
-import { clearResume, formatClock, getResume, saveResume } from "@/lib/resume";
+import { clearResume, getResume, saveResume } from "@/lib/resume";
 
 /** Fired by the floating mini player's close button so whichever player is active pauses. */
 export const PAUSE_EVENT = "vyro:pause-player";
@@ -43,7 +43,7 @@ export function Player(props: PlayerProps) {
 }
 
 /** YouTube videos play in YouTube's official embedded player (required by YouTube's terms). */
-interface YTPlayer { getCurrentTime(): number; getDuration(): number; getPlayerState(): number; pauseVideo(): void; seekTo(s: number, allow: boolean): void }
+interface YTPlayer { getCurrentTime(): number; getDuration(): number; getPlayerState(): number; pauseVideo(): void; playVideo(): void; mute(): void; unMute(): void; setVolume(v: number): void; seekTo(s: number, allow: boolean): void }
 type YTNamespace = { Player: new (el: HTMLIFrameElement, opts: { events: Record<string, (e: { data: number }) => void> }) => YTPlayer };
 let ytApi: Promise<YTNamespace> | null = null;
 function loadYouTubeApi(): Promise<YTNamespace> {
@@ -66,14 +66,13 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
   const frame = useRef<HTMLIFrameElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const [src, setSrc] = useState<string | null>(null);
-  const [resumedAt, setResumedAt] = useState(0);
+  const [ytMuted, setYtMuted] = useState(false);
   const key = resumeId ?? `yt:${source.url}`;
 
   // Build the embed URL on the client so it can start where the viewer left off.
   useEffect(() => {
     const start = getResume(key);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- depends on this device's saved position
-    setResumedAt(start);
     setSrc(youTubeEmbedUrl(source.url, { autoplay: autoPlay, start, jsapi: true, origin: window.location.origin }));
   }, [source.url, autoPlay, key]);
 
@@ -91,6 +90,21 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
       if (!alive || !frame.current) return;
       player.current = new YT.Player(frame.current, {
         events: {
+          onReady: () => {
+            if (!autoPlay) return;
+            player.current?.playVideo?.();
+            // If the phone blocked playback with sound, start muted (like YouTube) and offer "Tap to unmute".
+            setTimeout(() => {
+              const p = player.current;
+              if (!alive || !p?.getPlayerState) return;
+              const st = p.getPlayerState();
+              if (st !== 1 && st !== 3) {
+                p.mute();
+                p.playVideo();
+                setYtMuted(true);
+              }
+            }, 1200);
+          },
           onStateChange: (e) => {
             if (e.data === 0) clearResume(key); // ended
             else if (e.data === 2) save(); // paused
@@ -113,7 +127,7 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
       window.removeEventListener(PAUSE_EVENT, onPause);
       player.current = null;
     };
-  }, [src, key]);
+  }, [src, key, autoPlay]);
 
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-black sm:rounded-[16px]">
@@ -128,26 +142,26 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
           className="absolute inset-0 h-full w-full border-0"
         />
       )}
-      {resumedAt > 0 && (
-        <ResumeNotice at={resumedAt} onStartOver={() => { clearResume(key); player.current?.seekTo?.(0, true); setResumedAt(0); }} onDone={() => setResumedAt(0)} />
-      )}
+      {ytMuted && <UnmuteButton onClick={() => { player.current?.unMute?.(); player.current?.setVolume?.(100); setYtMuted(false); }} />}
     </div>
   );
 }
 
-/** "Continuing from 1:05 · Start over", shown for a few seconds when a video resumes. */
-function ResumeNotice({ at, onStartOver, onDone }: { at: number; onStartOver: () => void; onDone: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onDone, 6000);
-    return () => clearTimeout(t);
-  }, [onDone]);
+/** Starts playing right away; if the browser blocks sound, plays muted instead (like YouTube). */
+function startPlayback(el: HTMLVideoElement, onMuted: () => void) {
+  el.play().catch((err: unknown) => {
+    if ((err as { name?: string })?.name !== "NotAllowedError") return;
+    el.muted = true;
+    el.play().then(onMuted).catch(() => {});
+  });
+}
+
+/** Phones block autoplay with sound; this pill unmutes a video that started muted. */
+function UnmuteButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className="absolute left-3 top-3 z-20 flex items-center gap-2 rounded-full bg-black/80 py-1.5 pl-3.5 pr-1.5 text-[13px] text-white backdrop-blur">
-      <span>Continuing from {formatClock(at)}</span>
-      <button onClick={onStartOver} className="inline-flex h-7 items-center gap-1 rounded-full bg-white/15 px-2.5 font-semibold hover:bg-white/25">
-        <RotateCcw className="h-3.5 w-3.5" />Start over
-      </button>
-    </div>
+    <button onClick={onClick} className="absolute left-3 top-3 z-20 inline-flex h-9 items-center gap-2 rounded-full bg-black/80 px-3.5 text-[13px] font-semibold text-white backdrop-blur hover:bg-black">
+      <VolumeX className="h-4 w-4" />Tap to unmute
+    </button>
   );
 }
 
@@ -179,7 +193,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
   const gcast = useCast(true);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [resumedAt, setResumedAt] = useState(0);
+  const [autoMuted, setAutoMuted] = useState(false);
 
   // Attach source
   useEffect(() => {
@@ -198,7 +212,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
         hls.current = h;
         h.on(Hls.Events.MANIFEST_PARSED, () => {
           setLevels(h.levels.map((l) => l.height));
-          if (autoPlay) el.play().catch(() => {});
+          if (autoPlay) startPlayback(el, () => setAutoMuted(true));
         });
         h.on(Hls.Events.ERROR, (_e, data) => {
           if ((data as { fatal?: boolean })?.fatal) setError(true);
@@ -208,7 +222,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
       });
     } else {
       el.src = source.url;
-      if (autoPlay) el.play().catch(() => {});
+      if (autoPlay) startPlayback(el, () => setAutoMuted(true));
     }
     return () => {
       cancelled = true;
@@ -227,7 +241,6 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
     const onMeta = () => {
       if (start > 0 && (!el.duration || start < el.duration - 15)) {
         el.currentTime = start;
-        setResumedAt(start);
       }
     };
     const save = () => { if (el.currentTime > 0) saveResume(resumeId, el.currentTime, el.duration || 0); };
@@ -350,6 +363,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
   }, [showControls]);
 
   const toggleMute = useCallback(() => {
+    setAutoMuted(false);
     const el = video.current;
     if (!el) return;
     el.muted = !el.muted;
@@ -425,9 +439,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
         onError={() => source.kind === "mp4" && setError(true)}
       />
 
-      {resumedAt > 0 && (
-        <ResumeNotice at={resumedAt} onStartOver={() => { if (resumeId) clearResume(resumeId); if (video.current) video.current.currentTime = 0; setResumedAt(0); }} onDone={() => setResumedAt(0)} />
-      )}
+      {autoMuted && <UnmuteButton onClick={() => { const el = video.current; if (el) { el.muted = false; if (el.volume === 0) el.volume = 1; } setAutoMuted(false); }} />}
 
       {(onTv || gcast.connected) && (
         <div className={cn("absolute inset-0 grid place-items-center text-center", gcast.connected ? "z-20 bg-black" : "pointer-events-none bg-black/80")}>
