@@ -38,9 +38,15 @@ export function SearchBar({ autoFocus = false, onDone, onBack }: { autoFocus?: b
   }, []);
 
   const trimmed = value.trim();
+  // Typing: your past searches that match come first (clock icon), then suggestions. Empty box: recent searches.
+  const low = trimmed.toLowerCase();
+  const pastMatches = trimmed ? recentSearches.filter((q) => q.toLowerCase().includes(low) && q.toLowerCase() !== low).slice(0, 3) : [];
   const items: { text: string; recent: boolean }[] = trimmed
-    ? catalog.suggest(trimmed, 8).map((text) => ({ text, recent: false }))
-    : recentSearches.map((text) => ({ text, recent: true }));
+    ? [
+        ...pastMatches.map((text) => ({ text, recent: true })),
+        ...catalog.suggest(trimmed, 8).filter((t) => !pastMatches.some((p) => p.toLowerCase() === t.toLowerCase())).slice(0, 8 - pastMatches.length).map((text) => ({ text, recent: false })),
+      ]
+    : recentSearches.slice(0, 10).map((text) => ({ text, recent: true }));
 
   function go(q: string) {
     const t = q.trim();
@@ -101,7 +107,12 @@ export function SearchBar({ autoFocus = false, onDone, onBack }: { autoFocus?: b
 
       {open && items.length > 0 && (
         <ul id={listId} role="listbox" className={cn("absolute left-0 right-0 top-12 z-[70] animate-pop overflow-hidden rounded-2xl border border-steel bg-graphite py-2 shadow-2xl shadow-black/70", onBack && "left-11")}>
-          {!trimmed && <li className="px-4 pb-1 pt-1 text-xs text-mist">Recent searches</li>}
+          {!trimmed && (
+            <li className="flex items-center justify-between px-4 pb-1 pt-1 text-xs text-mist">
+              Recent searches
+              <a href="/history?tab=searches" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); setOpen(false); router.push("/history?tab=searches"); onDone?.(); }} className="font-semibold text-fog hover:text-paper">See all</a>
+            </li>
+          )}
           {items.map((it, i) => (
             <li key={it.text} role="option" aria-selected={i === active} className={cn("group flex items-center", i === active && "bg-steel")}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(it.text)} className="flex flex-1 items-center gap-3 px-4 py-2 text-left text-[15px] hover:bg-steel">

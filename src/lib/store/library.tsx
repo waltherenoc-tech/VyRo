@@ -48,6 +48,8 @@ const EMPTY: LibraryState = {
 };
 
 const KEY = "vyro.library.v1";
+/** Search history kept per account (and on this device). */
+export const MAX_SEARCHES = 20;
 
 function toggle(list: string[], id: string) {
   return list.includes(id) ? list.filter((x) => x !== id) : [id, ...list];
@@ -90,9 +92,10 @@ function makeApi(set: (fn: (s: LibraryState) => LibraryState) => void) {
       set((s) => {
         const t = q.trim();
         if (!t) return s;
-        return { ...s, recentSearches: [t, ...s.recentSearches.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 8) };
+        return { ...s, recentSearches: [t.slice(0, 120), ...s.recentSearches.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, MAX_SEARCHES) };
       }),
     removeRecentSearch: (q: string) => set((s) => ({ ...s, recentSearches: s.recentSearches.filter((x) => x !== q) })),
+    clearRecentSearches: () => set((s) => ({ ...s, recentSearches: [] })),
     toggleCommentLike: (commentId: string) => set((s) => ({ ...s, likedComments: toggle(s.likedComments, commentId) })),
     markNotificationsRead: (ids: string[]) =>
       set((s) => ({ ...s, readNotifications: [...new Set([...s.readNotifications, ...ids])] })),
@@ -164,6 +167,37 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       alive = false;
     };
   }, [uid, sb, hydrated]);
+
+  // Search history follows the account across devices (stored in the user's auth metadata).
+  const searchesPulled = useRef<string | null>(null);
+  const lastPushed = useRef<string>("");
+  useEffect(() => {
+    if (!uid || !sb || !hydrated || searchesPulled.current === uid) return;
+    searchesPulled.current = uid;
+    sb.auth.getUser().then(({ data }) => {
+      const remote = (data.user?.user_metadata?.recent_searches as unknown) ?? [];
+      const list = Array.isArray(remote) ? remote.filter((x): x is string => typeof x === "string") : [];
+      lastPushed.current = JSON.stringify(list);
+      setState((s) => {
+        const merged: string[] = [];
+        for (const q of [...s.recentSearches, ...list]) if (!merged.some((m) => m.toLowerCase() === q.toLowerCase())) merged.push(q);
+        return { ...s, recentSearches: merged.slice(0, MAX_SEARCHES) };
+      });
+    }).catch(() => {});
+  }, [uid, sb, hydrated]);
+  useEffect(() => {
+    if (!uid || !sb || searchesPulled.current !== uid) return;
+    const json = JSON.stringify(state.recentSearches);
+    if (json === lastPushed.current) return;
+    const t = setTimeout(() => {
+      lastPushed.current = json;
+      sb.auth.updateUser({ data: { recent_searches: state.recentSearches } }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [uid, sb, state.recentSearches]);
+  useEffect(() => {
+    if (!uid) searchesPulled.current = null;
+  }, [uid]);
 
   const api = useMemo(() => {
     if (!uid || !sb) return base;

@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDownToLine, ChevronRight, Clock, History, ListVideo, Plus, ThumbsUp, Trash2, Users, X } from "lucide-react";
 import type { Video } from "@/lib/types";
 import { catalog } from "@/lib/services/catalog";
 import { useCatalogVersion } from "@/lib/data/useCatalogVersion";
 import { useLibrary } from "@/lib/store/library";
+import { useSession } from "@/lib/store/session";
 import { CreatorCard } from "../channel/CreatorCard";
 import { Rail, SectionHeader } from "../home/Rail";
 import { Avatar } from "../ui/Avatar";
@@ -40,8 +41,14 @@ const DEVICE_NOTE = "Saved on this device until you sign in with an account";
 
 export function HistoryView() {
   useCatalogVersion();
-  const { history, removeHistory, clearHistory, hydrated } = useLibrary();
+  const { history, removeHistory, clearHistory, hydrated, recentSearches } = useLibrary();
   const [confirm, setConfirm] = useState(false);
+  const [tab, setTab] = useState<"watched" | "searches">("watched");
+  const session = useSession();
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- open the tab named in the link (?tab=searches)
+    if (new URLSearchParams(window.location.search).get("tab") === "searches") setTab("searches");
+  }, []);
   const [now] = useState(() => Date.now());
   const toast = useToast();
   const groups: [string, typeof history][] = [];
@@ -56,10 +63,17 @@ export function HistoryView() {
     <div className="mx-auto max-w-[1000px] px-4 py-6 sm:px-6">
       <PageHeader
         title="History"
-        note={DEVICE_NOTE}
-        action={history.length > 0 && <Button variant="secondary" onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" />Clear all history</Button>}
+        note={tab === "searches" ? (session.user && session.mode === "supabase" ? "Your searches are saved to your account, so they show up on every device you sign in on." : "Saved on this device. Sign in to keep your searches on every device.") : DEVICE_NOTE}
+        action={tab === "watched" && history.length > 0 && <Button variant="secondary" onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" />Clear all history</Button>}
       />
-      {!hydrated ? <Loading /> : history.length === 0 ? (
+      <div role="tablist" aria-label="History" className="mb-6 flex gap-2">
+        {([["watched", "Watched"], ["searches", `Searches${recentSearches.length ? ` · ${recentSearches.length}` : ""}`]] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); window.history.replaceState(null, "", k === "searches" ? "/history?tab=searches" : "/history"); }} className={tab === k ? "h-9 rounded-full bg-paper px-4 text-sm font-semibold text-ink" : "h-9 rounded-full bg-graphite px-4 text-sm font-semibold hover:bg-steel"}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "searches" ? <SearchHistory /> : !hydrated ? <Loading /> : history.length === 0 ? (
         <EmptyState icon={History} title="Nothing watched yet" body="Videos you watch show up here so you can find them again. History also shapes your recommendations." action={exploreBtn} />
       ) : (
         <div className="space-y-8">
@@ -241,6 +255,35 @@ function YtRow({ m, actions }: { m: YtMeta; actions: React.ReactNode }) {
         <p className="mt-1 text-xs text-fog">{m.channel} · YouTube</p>
       </div>
       {actions}
+    </div>
+  );
+}
+
+/** Everything you've searched (up to the last 20), with remove and clear-all. */
+function SearchHistory() {
+  const { recentSearches, removeRecentSearch, clearRecentSearches, hydrated } = useLibrary();
+  const [confirm, setConfirm] = useState(false);
+  const toast = useToast();
+  if (!hydrated) return <Loading />;
+  if (recentSearches.length === 0)
+    return <EmptyState icon={History} title="No searches yet" body="What you search for shows up here so you can repeat a search with one tap." action={exploreBtn} />;
+  return (
+    <div>
+      <ul className="divide-y divide-steel overflow-hidden rounded-2xl border border-steel">
+        {recentSearches.map((q) => (
+          <li key={q} className="flex items-center gap-1 bg-charcoal">
+            <Link href={`/search?q=${encodeURIComponent(q)}`} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 hover:bg-graphite">
+              <History className="h-4 w-4 shrink-0 text-mist" />
+              <span className="truncate text-[15px]">{q}</span>
+            </Link>
+            <button onClick={() => removeRecentSearch(q)} aria-label={`Remove ${q} from search history`} className="mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-mist hover:bg-graphite hover:text-paper">
+              <X className="h-4 w-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Button variant="secondary" className="mt-4" onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" />Clear search history</Button>
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} onConfirm={() => { clearRecentSearches(); toast("Search history cleared"); }} title="Clear search history?" body="This removes all your saved searches on every device you're signed in on." confirmLabel="Clear searches" />
     </div>
   );
 }
