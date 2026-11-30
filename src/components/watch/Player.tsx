@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Airplay, Cast, Check, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, Settings, Tv, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Airplay, Cast, Check, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, Settings, Tv, Volume1, Volume2, VolumeX, Headphones } from "lucide-react";
 import type { PlaybackSource } from "@/lib/streaming/playback";
 import { cn, formatDuration } from "@/lib/format";
 import { youTubeEmbedUrl } from "@/lib/streaming/youtube";
 import { shouldUseNativeHls } from "@/lib/streaming/attach";
 import { castVideo, stopCasting, useCast } from "@/lib/streaming/cast";
 import { clearResume, getResume, saveResume } from "@/lib/resume";
+import { BackgroundPlay } from "./BackgroundPlay";
 
 import { PLAYER_EVENTS, announceEnded, onSeekRequest } from "@/lib/player-events";
 
@@ -38,7 +39,7 @@ const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
  * browser lacks native support) and progressive MP4. Custom controls with keyboard
  * shortcuts: Space/K play, J/L or arrows seek, M mute, F fullscreen, I picture-in-picture.
  */
-type PlayerProps = { source: PlaybackSource; poster: string; title: string; onProgress?: (sec: number) => void; autoPlay?: boolean; /** Remember the position under this id and continue from it next time. */ resumeId?: string };
+type PlayerProps = { source: PlaybackSource; poster: string; title: string; onProgress?: (sec: number) => void; autoPlay?: boolean; /** Remember the position under this id and continue from it next time. */ resumeId?: string; /** Shown on the lock screen during background play. */ artist?: string };
 
 export function Player(props: PlayerProps) {
   return props.source.kind === "youtube" ? <YouTubePlayer {...props} /> : <NativePlayer {...props} />;
@@ -171,7 +172,7 @@ function UnmuteButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resumeId }: PlayerProps) {
+function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resumeId, artist }: PlayerProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const hls = useRef<HlsLike | null>(null);
@@ -200,6 +201,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [autoMuted, setAutoMuted] = useState(false);
+  const [bgAt, setBgAt] = useState<number | null>(null);
   const [skipFlash, setSkipFlash] = useState<{ side: -1 | 1; n: number } | null>(null);
   const tap = useRef<{ at: number; timer: ReturnType<typeof setTimeout> | null }>({ at: 0, timer: null });
 
@@ -271,6 +273,22 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
       window.removeEventListener("pagehide", save);
     };
   }, [resumeId, source.url, attempt]);
+
+  // Lock-screen / notification controls while the video plays.
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !("mediaSession" in navigator) || bgAt !== null) return;
+    const ms = navigator.mediaSession;
+    const set = () => {
+      ms.metadata = new MediaMetadata({ title, artist: artist ?? "VYRO", artwork: poster ? [{ src: poster, sizes: "512x512" }] : [] });
+      ms.setActionHandler("play", () => el.play());
+      ms.setActionHandler("pause", () => el.pause());
+      ms.setActionHandler("seekbackward", () => { el.currentTime = Math.max(0, el.currentTime - 10); });
+      ms.setActionHandler("seekforward", () => { el.currentTime = el.currentTime + 10; });
+    };
+    el.addEventListener("play", set);
+    return () => el.removeEventListener("play", set);
+  }, [title, artist, poster, bgAt]);
 
   // The floating mini player's close button pauses playback.
   useEffect(() => {
@@ -476,6 +494,17 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
         onError={() => source.kind === "mp4" && setError(true)}
       />
 
+      {bgAt !== null && (
+        <BackgroundPlay
+          source={source}
+          title={title}
+          artist={artist}
+          poster={poster}
+          startAt={bgAt}
+          resumeId={resumeId}
+          onExit={(at) => { setBgAt(null); const el = video.current; if (el) { el.currentTime = at; el.play().catch(() => {}); } }}
+        />
+      )}
       {skipFlash && (
         <div className={cn("pointer-events-none absolute inset-y-0 z-10 flex w-1/3 items-center justify-center bg-white/10", skipFlash.side < 0 ? "left-0 rounded-r-full" : "right-0 rounded-l-full")}>
           <span className="rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white">{skipFlash.side < 0 ? `« ${skipFlash.n * 10}s` : `${skipFlash.n * 10}s »`}</span>
@@ -621,6 +650,14 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
                 <Cast className="h-5 w-5" />
               </button>
             )}
+            <button
+              onClick={() => { const el = video.current; el?.pause(); setBgAt(el?.currentTime ?? 0); }}
+              aria-label="Background play"
+              title="Background play: keep listening with the screen off"
+              className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
+            >
+              <Headphones className="h-5 w-5" />
+            </button>
             {pipSupported && (
               <button onClick={togglePip} aria-label="Picture in picture (i)" className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
                 <PictureInPicture2 className="h-5 w-5" />

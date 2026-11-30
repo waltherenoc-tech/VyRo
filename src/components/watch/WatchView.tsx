@@ -59,7 +59,7 @@ export function WatchView({ video }: { video: Video }) {
     <div className="mx-auto flex max-w-[1760px] flex-col gap-6 sm:px-6 sm:pt-4 xl:flex-row">
       <div className="min-w-0 flex-1">
         <StickyPlayer next={up[0] ? { href: `/watch/${up[0].id}`, title: up[0].title, thumbnail: up[0].thumbnailUrl, channel: catalog.getCreator(up[0].creatorId)?.name } : null}>
-          <Player source={source} poster={posterFor(video.playback, video.thumbnailUrl)} title={video.title} onProgress={onProgress} resumeId={video.id} />
+          <Player source={source} poster={posterFor(video.playback, video.thumbnailUrl)} title={video.title} onProgress={onProgress} resumeId={video.id} artist={creator.name} />
         </StickyPlayer>
         <div className="px-4 sm:px-0">
           {source.kind === "youtube" && (
