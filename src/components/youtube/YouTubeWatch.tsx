@@ -19,7 +19,6 @@ import { StickyPlayer } from "../watch/StickyPlayer";
 import { CommentsDrawer } from "../watch/CommentsDrawer";
 import { CommentsButton, NextButton } from "../watch/WatchExtras";
 import { AutoplayToggle } from "../watch/AutoplayToggle";
-import { AskButton } from "../ai/AskButton";
 import { useYtSaved, ytSaved } from "@/lib/yt-saved";
 
 /** Watch page for any YouTube video, played with YouTube's official embedded player. */
@@ -93,7 +92,6 @@ export function YouTubeWatch({ id }: { id: string }) {
                       <ThumbsDown className={cn("h-[18px] w-[18px]", disliked && "fill-paper")} />
                     </button>
                   </div>
-                  <AskButton target={{ kind: "youtube", id, title: item.title }} />
                   <CommentsButton />
                   <button onClick={() => { if (!meta) return; const on = ytSaved.toggleLater(meta); toast(on ? "Saved to Watch Later" : "Removed from Watch Later"); }} aria-pressed={inLater} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel">
                     <Bookmark className={cn("h-[18px] w-[18px]", inLater && "fill-volt text-volt")} />{inLater ? "Saved" : "Save"}

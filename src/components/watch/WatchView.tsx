@@ -27,7 +27,6 @@ import { StickyPlayer } from "./StickyPlayer";
 import { CommentsDrawer } from "./CommentsDrawer";
 import { CommentsButton, NextButton } from "./WatchExtras";
 import { AutoplayToggle } from "./AutoplayToggle";
-import { AskButton } from "../ai/AskButton";
 
 const pill = "inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel";
 
@@ -109,7 +108,6 @@ export function WatchView({ video }: { video: Video }) {
               <button className={pill} onClick={() => setSaveOpen(true)}>
                 <ListPlus className="h-[18px] w-[18px]" /> Save
               </button>
-              <AskButton target={{ kind: "vyro", id: video.id, title: video.title }} />
               <CommentsButton count={video.commentCount} />
               {isReal(video.id) && video.playback.provider === "mux" && <DownloadButton video={video} creatorName={creator.name} />}
               <NextButton href={up[0] ? `/watch/${up[0].id}` : undefined} />

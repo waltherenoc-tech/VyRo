@@ -111,6 +111,9 @@ async function watchYouTube(youtubeId: string, durationSec: number): Promise<str
 }
 
 export async function POST(req: Request) {
+  // Ask with Gemini is switched off for now. To turn it back on: set AI_ASK_ENABLED=1 in Vercel
+  // and put <AskButton> back on the watch pages (YouTubeWatch.tsx and WatchView.tsx).
+  if (process.env.AI_ASK_ENABLED !== "1") return NextResponse.json({ error: "disabled" }, { status: 404 });
   if (!isGeminiConfigured()) return NextResponse.json({ error: "not_configured" }, { status: 501 });
   const b = (await req.json().catch(() => ({}))) as Body;
   const question = typeof b.question === "string" ? b.question.trim().slice(0, 500) : "";
