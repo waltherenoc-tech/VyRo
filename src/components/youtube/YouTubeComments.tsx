@@ -78,7 +78,7 @@ export function YouTubeComments({ videoId }: { videoId: string }) {
                 <p className="mt-0.5 whitespace-pre-line break-words text-[14px] leading-relaxed">{c.text}</p>
                 <p className="mt-1.5 flex items-center gap-4 text-xs text-fog">
                   <span className="inline-flex items-center gap-1.5"><ThumbsUp className="h-3.5 w-3.5" />{c.likes > 0 ? formatCount(c.likes) : ""}</span>
-                  {c.replies > 0 && <a href={yt} target="_blank" rel="noopener noreferrer" className="font-semibold text-volt hover:underline">{c.replies} {c.replies === 1 ? "reply" : "replies"}</a>}
+                  {c.replies > 0 && <a href={yt} target="_blank" rel="noopener noreferrer" className="font-semibold text-volt hover:underline">{c.replies === 1 ? tr("1 reply") : tr("{n} replies", { n: c.replies })}</a>}
                 </p>
               </div>
             </li>

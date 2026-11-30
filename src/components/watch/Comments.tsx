@@ -101,7 +101,7 @@ function Thread({ comment, onAddReply }: { comment: Comment; onAddReply: (body: 
         {comment.replies.length > 0 && (
           <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-volt hover:bg-graphite">
             <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
-            {comment.replies.length} {comment.replies.length === 1 ? "reply" : "replies"}
+            {comment.replies.length === 1 ? tr("1 reply") : tr("{n} replies", { n: comment.replies.length })}
           </button>
         )}
         {open && (
@@ -131,30 +131,34 @@ function toThreads(rows: Row[], creatorOwnerId?: string): Comment[] {
   }));
 }
 
-export function Comments({ initial, total, videoId, ownerId }: { initial: Comment[]; total: number; videoId: string; ownerId?: string }) {
+/** Comments for a VYRO video, or (with youtubeId) VYRO's own conversation on a YouTube video. */
+export function Comments({ initial, total, videoId, ownerId, youtubeId }: { initial: Comment[]; total: number; videoId: string; ownerId?: string; youtubeId?: string }) {
   const { user, mode } = useSession();
   const toast = useToast();
   const [items, setItems] = useState(initial);
-  const sb = mode === "supabase" && isReal(videoId) ? getSupabase() : null;
+  const sb = mode === "supabase" && (youtubeId || isReal(videoId)) ? getSupabase() : null;
+  const table = youtubeId ? "yt_comments" : "comments";
+  const key = youtubeId ? { youtube_id: youtubeId } : { video_id: videoId };
 
   useEffect(() => {
     if (!sb) return;
     let alive = true;
-    sb.from("comments")
+    sb.from(table)
       .select("id, parent_id, body, like_count, created_at, user_id, profiles(name, handle)")
-      .eq("video_id", videoId)
+      .match(key)
       .order("created_at", { ascending: false })
       .limit(300)
       .then(({ data }) => alive && data && setItems(toThreads(data as unknown as Row[], ownerId)));
     return () => {
       alive = false;
     };
-  }, [sb, videoId, ownerId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- key is derived from videoId/youtubeId
+  }, [sb, videoId, ownerId, youtubeId, table]);
 
   async function post(body: string, parentId?: string) {
     if (!user) return null;
     if (sb) {
-      const { data, error } = await sb.from("comments").insert({ video_id: videoId, user_id: user.id, body, parent_id: parentId ?? null }).select("id, created_at").single();
+      const { data, error } = await sb.from(table).insert({ ...key, user_id: user.id, body, parent_id: parentId ?? null }).select("id, created_at").single();
       if (error || !data) {
         toast(tr("Couldn't post your comment. Try again."), { tone: "error" });
         return null;

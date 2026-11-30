@@ -17,7 +17,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { useToast } from "../ui/Toast";
 import { YouTubeResults, type YouTubeItem } from "./YouTubeResults";
 import { WatchOnTv } from "./WatchOnTv";
-import { YouTubeComments } from "./YouTubeComments";
+import { YtCommentsPanel } from "./YtCommentsPanel";
 import { FollowChannelButton } from "./FollowChannelButton";
 import { StickyPlayer } from "../watch/StickyPlayer";
 import { CommentsDrawer } from "../watch/CommentsDrawer";
@@ -136,7 +136,7 @@ export function YouTubeWatch({ id }: { id: string }) {
                 )}
               </div>
               <CommentsDrawer>
-                <YouTubeComments videoId={id} />
+                <YtCommentsPanel videoId={id} />
               </CommentsDrawer>
             </>
           )}
