@@ -23,6 +23,8 @@ interface SessionCtx {
   signIn(email: string, password: string): Promise<{ error?: string }>;
   signUp(name: string, email: string, password: string): Promise<{ error?: string; needsConfirmation?: boolean }>;
   resetPassword(email: string): Promise<{ error?: string }>;
+  /** Sets a new password for the signed-in user (after opening the reset link). */
+  updatePassword(password: string): Promise<{ error?: string }>;
   startDemo(): void;
   signOut(): Promise<void>;
 }
@@ -97,6 +99,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [supabase],
   );
 
+  const updatePassword = useCallback<SessionCtx["updatePassword"]>(
+    async (password) => {
+      if (!supabase) return { error: "Accounts aren't connected yet." };
+      const { error } = await supabase.auth.updateUser({ password });
+      return error ? { error: error.message } : {};
+    },
+    [supabase],
+  );
+
   const startDemo = useCallback(() => {
     const demo: SessionUser = { id: "demo", name: "Demo Viewer", email: "demo@vyro.local", handle: "demoviewer" };
     localStorage.setItem(DEMO_KEY, JSON.stringify(demo));
@@ -110,8 +121,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   const value = useMemo(
-    () => ({ user, mode, ready, signIn, signUp, resetPassword, startDemo, signOut }) as SessionCtx,
-    [user, mode, ready, signIn, signUp, resetPassword, startDemo, signOut],
+    () => ({ user, mode, ready, signIn, signUp, resetPassword, updatePassword, startDemo, signOut }) as SessionCtx,
+    [user, mode, ready, signIn, signUp, resetPassword, updatePassword, startDemo, signOut],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

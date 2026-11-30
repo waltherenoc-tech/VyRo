@@ -9,7 +9,7 @@ import { LogoMark } from "../brand/Logo";
 import { Button } from "../ui/Button";
 import { useToast } from "../ui/Toast";
 
-type Mode = "sign-in" | "sign-up" | "reset";
+type Mode = "sign-in" | "sign-up" | "reset" | "update";
 const field = "h-11 w-full rounded-xl border border-steel bg-charcoal px-3.5 text-[15px] placeholder:text-mist focus:border-volt/70 focus:outline-none";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -19,7 +19,9 @@ export function SignInForm() {
   const params = useSearchParams();
   const next = params.get("next")?.startsWith("/") ? params.get("next")! : "/";
   const toast = useToast();
-  const [mode, setMode] = useState<Mode>("sign-in");
+  // The reset email links back here with ?mode=update, already signed in for a short time.
+  const [mode, setMode] = useState<Mode>(() => (params.get("mode") === "update" ? "update" : "sign-in"));
+  const [confirm, setConfirm] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +32,17 @@ export function SignInForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (mode === "update") {
+      if (password.length < 8) return setError("Passwords are at least 8 characters.");
+      if (password !== confirm) return setError("The passwords don't match.");
+      setBusy(true);
+      const r = await session.updatePassword(password);
+      setBusy(false);
+      if (r.error) return setError(/session|jwt|expired|missing/i.test(r.error) ? "This link has expired. Request a new one below." : r.error);
+      toast("Password updated");
+      router.push("/");
+      return;
+    }
     if (!EMAIL.test(email)) return setError("Enter a valid email address.");
     if (mode !== "reset" && password.length < 8) return setError("Passwords are at least 8 characters.");
     if (mode === "sign-up" && !name.trim()) return setError("Add your name.");
@@ -46,13 +59,13 @@ export function SignInForm() {
     router.push(next);
   }
 
-  const titles: Record<Mode, string> = { "sign-in": "Sign in to VYRO", "sign-up": "Create your account", reset: "Reset your password" };
+  const titles: Record<Mode, string> = { "sign-in": "Sign in to VYRO", "sign-up": "Create your account", reset: "Reset your password", update: "Choose a new password" };
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-var(--header-h)-80px)] max-w-sm flex-col justify-center px-4 py-10">
       <LogoMark className="h-10 w-10" />
       <h1 className="mt-5 font-display text-3xl font-extrabold tracking-[-0.03em]">{titles[mode]}</h1>
-      <p className="mt-2 text-sm text-fog">{mode === "reset" ? "We'll email you a link to choose a new password." : "Subscribe, comment, save playlists and upload your own videos."}</p>
+      <p className="mt-2 text-sm text-fog">{mode === "reset" ? "We'll email you a link to choose a new password." : mode === "update" ? (session.user ? `For ${session.user.email}. You'll stay signed in.` : session.ready ? "This link has expired or was already used." : "Checking your link…") : "Subscribe, comment, save playlists and upload your own videos."}</p>
 
       {session.mode === "demo" && (
         <div role="note" className="mt-6 rounded-2xl border border-volt/30 bg-volt/[0.06] p-4 text-sm">
@@ -62,7 +75,30 @@ export function SignInForm() {
         </div>
       )}
 
-      {sent ? (
+      {mode === "update" ? (
+        session.ready && !session.user ? (
+          <div className="mt-6 space-y-3">
+            <p className="text-sm text-fog">Reset links work once and expire after an hour. Ask for a new one:</p>
+            <Button variant="primary" size="lg" className="w-full justify-center" onClick={() => { setMode("reset"); setError(""); }}>Send a new link</Button>
+          </div>
+        ) : (
+          <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
+            <div>
+              <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">New password</label>
+              <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+              <p className="mt-1.5 text-xs text-mist">At least 8 characters.</p>
+            </div>
+            <div>
+              <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-medium">Confirm new password</label>
+              <input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={field} />
+            </div>
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+            <Button type="submit" variant="primary" size="lg" className="w-full justify-center" disabled={busy || !session.user}>
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}Save new password
+            </Button>
+          </form>
+        )
+      ) : sent ? (
         <div role="status" className="mt-6 rounded-2xl border border-steel bg-charcoal p-4 text-sm">
           <p className="font-semibold">Check your email</p>
           <p className="mt-1 text-fog">We sent a link to {email}. It expires in one hour.</p>
@@ -97,12 +133,12 @@ export function SignInForm() {
         </form>
       )}
 
-      <p className="mt-6 text-center text-sm text-fog">
+      {mode !== "update" && <p className="mt-6 text-center text-sm text-fog">
         {mode === "sign-in" ? "New to VYRO? " : "Already have an account? "}
         <button onClick={() => { setMode(mode === "sign-in" ? "sign-up" : "sign-in"); setError(""); setSent(false); }} className={cn("font-semibold text-volt hover:underline")}>
           {mode === "sign-in" ? "Create an account" : "Sign in"}
         </button>
-      </p>
+      </p>}
     </div>
   );
 }
