@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/supabase/admin.server";
 import { getUserIdFromRequest } from "@/lib/supabase/auth.server";
 import { channelOf } from "@/lib/server/videos.server";
+import { isMember } from "@/lib/billing/stripe.server";
 import { isYouTubeShortUrl, parseYouTubeId, youTubeThumb } from "@/lib/streaming/youtube";
 import { CATEGORIES } from "@/lib/types";
 
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
   if (!admin) return NextResponse.json({ error: "not_configured" }, { status: 501 });
   const userId = await getUserIdFromRequest(req);
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await isMember(admin, userId))) return NextResponse.json({ error: "members_only" }, { status: 402 });
 
   let body: { url?: unknown; title?: unknown; description?: unknown; category?: unknown; visibility?: unknown; isShort?: unknown; madeForKids?: unknown };
   try {
