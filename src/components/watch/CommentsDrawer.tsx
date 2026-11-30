@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, MessageSquare } from "lucide-react";
 import { cn, formatCount } from "@/lib/format";
 
@@ -11,8 +11,17 @@ import { cn, formatCount } from "@/lib/format";
  */
 export function CommentsDrawer({ count, preview, children }: { count?: number; preview?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const f = () => {
+      setOpen(true);
+      setTimeout(() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    };
+    window.addEventListener("vyro:open-comments", f);
+    return () => window.removeEventListener("vyro:open-comments", f);
+  }, []);
   return (
-    <div>
+    <div ref={box} className="scroll-mt-[calc(var(--header-h)+56vw+8px)] lg:scroll-mt-[calc(var(--header-h)+8px)]">
       {!open && (
         <button onClick={() => setOpen(true)} className="mt-4 w-full rounded-xl bg-charcoal p-3.5 text-left xl:hidden" aria-expanded={false}>
           <span className="flex items-center gap-2 text-sm font-semibold">

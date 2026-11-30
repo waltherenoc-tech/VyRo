@@ -65,7 +65,7 @@ const MSG: Record<string, string> = {
 };
 
 /** Results from all of YouTube for a query, with "Load more". */
-export function YouTubeResults({ query, duration = "any", order = "relevance" }: { query: string; duration?: string; order?: string }) {
+export function YouTubeResults({ query, duration = "any", order = "relevance", onItems }: { query: string; duration?: string; order?: string; onItems?: (items: YouTubeItem[]) => void }) {
   const [items, setItems] = useState<YouTubeItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -85,13 +85,14 @@ export function YouTubeResults({ query, duration = "any", order = "relevance" }:
         }
         setError("");
         setItems(d.items);
+        onItems?.(d.items);
         setNext(d.nextPageToken);
       })
       .catch(() => alive && (setError(MSG.youtube_error), setItems([])));
     return () => {
       alive = false;
     };
-  }, [query, duration, order]);
+  }, [query, duration, order, onItems]);
 
   async function more() {
     if (!next) return;

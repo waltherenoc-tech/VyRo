@@ -18,6 +18,8 @@ import { Skeleton } from "../ui/Skeleton";
 import { useToast } from "../ui/Toast";
 import { VideoCard, VideoGrid, VideoRow } from "../video/VideoCard";
 import { PageHeader } from "./PageHeader";
+import { useYtSaved, ytSaved, type YtMeta } from "@/lib/yt-saved";
+import { formatDuration } from "@/lib/format";
 
 const lookup = (ids: string[]) => ids.map((id) => catalog.getVideo(id)).filter(Boolean) as Video[];
 const exploreBtn = <Link href="/" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">Find something to watch</Link>;
@@ -84,17 +86,19 @@ export function ListView({ kind }: { kind: "later" | "liked" }) {
   const lib = useLibrary();
   const ids = kind === "later" ? lib.watchLater : lib.liked.filter((id) => catalog.getVideo(id));
   const vids = lookup(ids);
+  const yt = useYtSaved()[kind === "later" ? "later" : "liked"];
   const conf = kind === "later"
     ? { title: "Watch Later", icon: Clock, empty: "Save videos for later", body: "Use the menu on any video or the Watch later button on the watch page.", remove: (id: string) => lib.removeWatchLater(id), removeLabel: "Remove from Watch Later" }
     : { title: "Liked Videos", icon: ThumbsUp, empty: "No liked videos yet", body: "Tap the thumbs up on videos you enjoy. They'll be collected here.", remove: (id: string) => lib.toggleLike(id), removeLabel: "Remove like" };
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-6 sm:px-6">
-      <PageHeader title={conf.title} note={lib.hydrated && vids.length ? `${vids.length} ${vids.length === 1 ? "video" : "videos"}. ${DEVICE_NOTE}` : DEVICE_NOTE} />
-      {!lib.hydrated ? <Loading /> : vids.length === 0 ? (
+      <PageHeader title={conf.title} note={lib.hydrated && vids.length + yt.length ? `${vids.length + yt.length} ${vids.length + yt.length === 1 ? "video" : "videos"}. ${DEVICE_NOTE}` : DEVICE_NOTE} />
+      {!lib.hydrated ? <Loading /> : vids.length === 0 && yt.length === 0 ? (
         <EmptyState icon={conf.icon} title={conf.empty} body={conf.body} action={exploreBtn} />
       ) : (
         <div className="space-y-5">
           {vids.map((v) => <VideoRow key={v.id} video={v} actions={<RemoveButton label={conf.removeLabel} onClick={() => conf.remove(v.id)} />} />)}
+          {yt.map((m) => <YtRow key={m.id} m={m} actions={<RemoveButton label={conf.removeLabel} onClick={() => ytSaved.remove(kind === "later" ? "later" : "liked", m.id)} />} />)}
         </div>
       )}
     </div>
@@ -219,6 +223,24 @@ export function LibraryView() {
         body="The playlist will be removed. The videos in it stay on VYRO."
         confirmLabel="Delete playlist"
       />
+    </div>
+  );
+}
+
+/** A saved YouTube video in Watch Later / Liked. */
+function YtRow({ m, actions }: { m: YtMeta; actions: React.ReactNode }) {
+  return (
+    <div className="flex gap-3 sm:gap-4">
+      <Link href={`/yt/${m.id}`} className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-xl bg-graphite sm:w-60">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={m.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover" />
+        {m.durationSec > 0 && <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">{formatDuration(m.durationSec)}</span>}
+      </Link>
+      <div className="min-w-0 flex-1">
+        <Link href={`/yt/${m.id}`} className="line-clamp-2 font-semibold leading-snug">{m.title}</Link>
+        <p className="mt-1 text-xs text-fog">{m.channel} · YouTube</p>
+      </div>
+      {actions}
     </div>
   );
 }

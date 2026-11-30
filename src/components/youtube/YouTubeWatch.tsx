@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Loader2, Plus, SearchX, Share2 } from "lucide-react";
+import { Bookmark, ExternalLink, Loader2, Plus, SearchX, Share2, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useSession } from "@/lib/store/session";
 import { authedFetch } from "@/lib/services/remote";
 import { shareLink } from "@/lib/share";
@@ -17,6 +17,10 @@ import { WatchOnTv } from "./WatchOnTv";
 import { YouTubeComments } from "./YouTubeComments";
 import { StickyPlayer } from "../watch/StickyPlayer";
 import { CommentsDrawer } from "../watch/CommentsDrawer";
+import { CommentsButton, NextButton } from "../watch/WatchExtras";
+import { AutoplayToggle } from "../watch/AutoplayToggle";
+import { AskButton } from "../ai/AskButton";
+import { useYtSaved, ytSaved } from "@/lib/yt-saved";
 
 /** Watch page for any YouTube video, played with YouTube's official embedded player. */
 export function YouTubeWatch({ id }: { id: string }) {
@@ -26,6 +30,13 @@ export function YouTubeWatch({ id }: { id: string }) {
   const [item, setItem] = useState<YouTubeItem | null | "missing">(null);
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [related, setRelated] = useState<YouTubeItem[]>([]);
+  const saved = useYtSaved();
+  const next = related.find((v) => v.id !== id && !v.isLive);
+  const meta = item && item !== "missing" ? { id, title: item.title, channel: item.channel, thumbnail: item.thumbnail, durationSec: item.durationSec } : null;
+  const liked = saved.liked.some((x) => x.id === id);
+  const disliked = saved.disliked.includes(id);
+  const inLater = saved.later.some((x) => x.id === id);
 
   useEffect(() => {
     let alive = true;
@@ -54,7 +65,7 @@ export function YouTubeWatch({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-[1760px] flex-col gap-6 sm:px-6 sm:pt-4 xl:flex-row">
       <div className="min-w-0 flex-1">
-        <StickyPlayer>
+        <StickyPlayer next={next ? { href: `/yt/${next.id}`, title: next.title, thumbnail: next.thumbnail, channel: next.channel } : null}>
           <Player source={{ kind: "youtube", url: id, isSample: false }} poster="" title={item?.title ?? "YouTube video"} resumeId={`yt:${id}`} />
         </StickyPlayer>
         <div className="px-4 sm:px-0">
@@ -72,6 +83,23 @@ export function YouTubeWatch({ id }: { id: string }) {
                   </div>
                 </div>
                 <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                  <div className="flex shrink-0 overflow-hidden rounded-full bg-graphite">
+                    <button onClick={() => meta && ytSaved.toggleLike(meta)} aria-pressed={liked} aria-label="Like" className="flex h-9 items-center gap-2 pl-3.5 pr-3 text-sm font-semibold hover:bg-steel">
+                      <ThumbsUp className={cn("h-[18px] w-[18px]", liked && "fill-volt text-volt")} />
+                      {item.likes > 0 ? formatCount(item.likes + (liked ? 1 : 0)) : liked ? "Liked" : "Like"}
+                    </button>
+                    <span className="my-2 w-px bg-steel" />
+                    <button onClick={() => ytSaved.toggleDislike(id)} aria-pressed={disliked} aria-label="Dislike" className="flex h-9 items-center px-3 hover:bg-steel">
+                      <ThumbsDown className={cn("h-[18px] w-[18px]", disliked && "fill-paper")} />
+                    </button>
+                  </div>
+                  <AskButton target={{ kind: "youtube", id, title: item.title }} />
+                  <CommentsButton />
+                  <button onClick={() => { if (!meta) return; const on = ytSaved.toggleLater(meta); toast(on ? "Saved to Watch Later" : "Removed from Watch Later"); }} aria-pressed={inLater} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel">
+                    <Bookmark className={cn("h-[18px] w-[18px]", inLater && "fill-volt text-volt")} />{inLater ? "Saved" : "Save"}
+                  </button>
+                  <NextButton href={next ? `/yt/${next.id}` : undefined} />
+                  <AutoplayToggle />
                   {mode === "supabase" && user && (
                     <button onClick={addToChannel} disabled={adding} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-volt px-4 text-sm font-semibold text-volt-ink">
                       {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Add to my channel
@@ -108,7 +136,7 @@ export function YouTubeWatch({ id }: { id: string }) {
       </div>
       <aside aria-label="More like this" className="px-4 sm:px-0 xl:w-[440px] xl:shrink-0">
         <h2 className="mb-3 font-display text-lg font-bold">More like this</h2>
-        {item && item.channel ? <YouTubeResults query={item.channel} /> : <Skeleton className="h-40 w-full" />}
+        {item && item.channel ? <YouTubeResults query={item.channel} onItems={setRelated} /> : <Skeleton className="h-40 w-full" />}
       </aside>
     </div>
   );

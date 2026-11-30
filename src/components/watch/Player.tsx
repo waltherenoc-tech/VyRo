@@ -9,8 +9,10 @@ import { shouldUseNativeHls } from "@/lib/streaming/attach";
 import { castVideo, stopCasting, useCast } from "@/lib/streaming/cast";
 import { clearResume, getResume, saveResume } from "@/lib/resume";
 
+import { PLAYER_EVENTS, announceEnded, onSeekRequest } from "@/lib/player-events";
+
 /** Fired by the floating mini player's close button so whichever player is active pauses. */
-export const PAUSE_EVENT = "vyro:pause-player";
+export const PAUSE_EVENT = PLAYER_EVENTS.pause;
 
 type HlsLike = {
   levels: { height: number }[];
@@ -106,7 +108,7 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
             }, 1200);
           },
           onStateChange: (e) => {
-            if (e.data === 0) clearResume(key); // ended
+            if (e.data === 0) { clearResume(key); announceEnded(); } // ended
             else if (e.data === 2) save(); // paused
           },
         },
@@ -115,6 +117,7 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
     });
     const onHide = () => { if (document.visibilityState === "hidden") save(); };
     const onPause = () => player.current?.pauseVideo?.();
+    const offSeek = onSeekRequest((t) => { player.current?.seekTo?.(t, true); player.current?.playVideo?.(); });
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", save);
     window.addEventListener(PAUSE_EVENT, onPause);
@@ -125,6 +128,7 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", save);
       window.removeEventListener(PAUSE_EVENT, onPause);
+      offSeek();
       player.current = null;
     };
   }, [src, key, autoPlay]);
@@ -146,6 +150,8 @@ function YouTubePlayer({ source, title, autoPlay = true, resumeId }: PlayerProps
     </div>
   );
 }
+
+const isTouch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 /** Starts playing right away; if the browser blocks sound, plays muted instead (like YouTube). */
 function startPlayback(el: HTMLVideoElement, onMuted: () => void) {
@@ -194,6 +200,8 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [autoMuted, setAutoMuted] = useState(false);
+  const [skipFlash, setSkipFlash] = useState<{ side: -1 | 1; n: number } | null>(null);
+  const tap = useRef<{ at: number; timer: ReturnType<typeof setTimeout> | null }>({ at: 0, timer: null });
 
   // Attach source
   useEffect(() => {
@@ -244,7 +252,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
       }
     };
     const save = () => { if (el.currentTime > 0) saveResume(resumeId, el.currentTime, el.duration || 0); };
-    const onEnded = () => clearResume(resumeId);
+    const onEnded = () => { clearResume(resumeId); announceEnded(); };
     const onHide = () => { if (document.visibilityState === "hidden") save(); };
     if (el.readyState >= 1) onMeta();
     else el.addEventListener("loadedmetadata", onMeta, { once: true });
@@ -268,7 +276,8 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
   useEffect(() => {
     const onPause = () => video.current?.pause();
     window.addEventListener(PAUSE_EVENT, onPause);
-    return () => window.removeEventListener(PAUSE_EVENT, onPause);
+    const offSeek = onSeekRequest((t) => { const el = video.current; if (!el) return; el.currentTime = t; el.play().catch(() => {}); });
+    return () => { window.removeEventListener(PAUSE_EVENT, onPause); offSeek(); };
   }, []);
 
   // AirPlay (Safari on Mac, iPhone, iPad) and Remote Playback / Chromecast (Chrome, Android).
@@ -362,6 +371,34 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
     showControls();
   }, [showControls]);
 
+  // Phones: tap shows/hides controls, double-tap on the left/right side skips 10 seconds (like YouTube).
+  // Computers: click plays/pauses, double-click toggles full screen.
+  const onVideoTap = useCallback((e: React.MouseEvent<HTMLVideoElement>) => {
+    if (!isTouch()) { togglePlay(); return; }
+    const now = Date.now();
+    const t = tap.current;
+    if (now - t.at < 300) {
+      if (t.timer) clearTimeout(t.timer);
+      t.at = 0;
+      const r = e.currentTarget.getBoundingClientRect();
+      const side: -1 | 1 = e.clientX - r.left < r.width / 2 ? -1 : 1;
+      seekBy(side * 10);
+      setSkipFlash((f) => ({ side, n: f && f.side === side ? f.n + 1 : 1 }));
+      return;
+    }
+    t.at = now;
+    t.timer = setTimeout(() => {
+      if (controlsVisible && playing) setControlsVisible(false);
+      else showControls();
+    }, 300);
+  }, [togglePlay, seekBy, controlsVisible, playing, showControls]);
+
+  useEffect(() => {
+    if (!skipFlash) return;
+    const id = setTimeout(() => setSkipFlash(null), 650);
+    return () => clearTimeout(id);
+  }, [skipFlash]);
+
   const toggleMute = useCallback(() => {
     setAutoMuted(false);
     const el = video.current;
@@ -423,8 +460,8 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
         preload="metadata"
         {...{ "x-webkit-airplay": "allow" }}
         className="h-full w-full"
-        onClick={togglePlay}
-        onDoubleClick={toggleFullscreen}
+        onClick={onVideoTap}
+        onDoubleClick={() => { if (!isTouch()) toggleFullscreen(); }}
         onPlay={() => { setPlaying(true); showControls(); }}
         onPause={() => { setPlaying(false); setControlsVisible(true); }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
@@ -439,6 +476,11 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
         onError={() => source.kind === "mp4" && setError(true)}
       />
 
+      {skipFlash && (
+        <div className={cn("pointer-events-none absolute inset-y-0 z-10 flex w-1/3 items-center justify-center bg-white/10", skipFlash.side < 0 ? "left-0 rounded-r-full" : "right-0 rounded-l-full")}>
+          <span className="rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white">{skipFlash.side < 0 ? `« ${skipFlash.n * 10}s` : `${skipFlash.n * 10}s »`}</span>
+        </div>
+      )}
       {autoMuted && <UnmuteButton onClick={() => { const el = video.current; if (el) { el.muted = false; if (el.volume === 0) el.volume = 1; } setAutoMuted(false); }} />}
 
       {(onTv || gcast.connected) && (

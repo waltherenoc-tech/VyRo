@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpToLine, X } from "lucide-react";
 import { cn } from "@/lib/format";
 import { PAUSE_EVENT } from "./Player";
+import { UpNextOverlay, type NextVideo } from "./UpNextOverlay";
 
 /**
  * Keeps the video playing while you scroll, like YouTube:
@@ -12,7 +13,7 @@ import { PAUSE_EVENT } from "./Player";
  * - Computers: once the player scrolls out of view it shrinks into a floating mini player
  *   in the corner. The same player element moves, so playback never restarts.
  */
-export function StickyPlayer({ children }: { children: React.ReactNode }) {
+export function StickyPlayer({ children, next }: { children: React.ReactNode; next?: NextVideo | null }) {
   const holder = useRef<HTMLDivElement>(null);
   const [floating, setFloating] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -47,6 +48,7 @@ export function StickyPlayer({ children }: { children: React.ReactNode }) {
         )}
       >
         {children}
+        <UpNextOverlay key={next?.href ?? "none"} next={next} />
         {mini && (
           <div className="absolute right-2 top-2 z-30 flex gap-1.5">
             <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to the video" title="Back to the video" className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white hover:bg-black">

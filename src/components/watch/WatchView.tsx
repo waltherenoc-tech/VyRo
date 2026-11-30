@@ -25,6 +25,9 @@ import { WatchOnTv } from "../youtube/WatchOnTv";
 import { Player } from "./Player";
 import { StickyPlayer } from "./StickyPlayer";
 import { CommentsDrawer } from "./CommentsDrawer";
+import { CommentsButton, NextButton } from "./WatchExtras";
+import { AutoplayToggle } from "./AutoplayToggle";
+import { AskButton } from "../ai/AskButton";
 
 const pill = "inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel";
 
@@ -56,7 +59,7 @@ export function WatchView({ video }: { video: Video }) {
   return (
     <div className="mx-auto flex max-w-[1760px] flex-col gap-6 sm:px-6 sm:pt-4 xl:flex-row">
       <div className="min-w-0 flex-1">
-        <StickyPlayer>
+        <StickyPlayer next={up[0] ? { href: `/watch/${up[0].id}`, title: up[0].title, thumbnail: up[0].thumbnailUrl, channel: catalog.getCreator(up[0].creatorId)?.name } : null}>
           <Player source={source} poster={posterFor(video.playback, video.thumbnailUrl)} title={video.title} onProgress={onProgress} resumeId={video.id} />
         </StickyPlayer>
         <div className="px-4 sm:px-0">
@@ -106,7 +109,11 @@ export function WatchView({ video }: { video: Video }) {
               <button className={pill} onClick={() => setSaveOpen(true)}>
                 <ListPlus className="h-[18px] w-[18px]" /> Save
               </button>
+              <AskButton target={{ kind: "vyro", id: video.id, title: video.title }} />
+              <CommentsButton count={video.commentCount} />
               {isReal(video.id) && video.playback.provider === "mux" && <DownloadButton video={video} creatorName={creator.name} />}
+              <NextButton href={up[0] ? `/watch/${up[0].id}` : undefined} />
+              <AutoplayToggle />
             </div>
           </div>
 
