@@ -5,8 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /** VYRO Premium plans. Shown in the UI and charged by Stripe Checkout. */
 export const PREMIUM_CURRENCY = "usd";
 export const PLANS = {
-  monthly: { cents: 599, interval: "month", priceEnv: "STRIPE_PRICE_ID_MONTHLY" },
-  yearly: { cents: 5999, interval: "year", priceEnv: "STRIPE_PRICE_ID_YEARLY" },
+  monthly: { cents: 799, interval: "month", priceEnv: "STRIPE_PRICE_ID_MONTHLY" },
+  yearly: { cents: 7999, interval: "year", priceEnv: "STRIPE_PRICE_ID_YEARLY" },
 } as const;
 export type PlanKey = keyof typeof PLANS;
 
@@ -58,6 +58,25 @@ export function verifyStripeSignature(raw: string, header: string | null): boole
 export async function isPremium(admin: SupabaseClient, userId: string): Promise<boolean> {
   const { data } = await admin.rpc("is_premium", { p_user: userId });
   return data === true;
+}
+
+/** VYRO's own videos are for paying members only (YouTube stays free). Turn off with MEMBERS_ONLY=0. */
+export function membersOnly() {
+  return isStripeConfigured() && process.env.MEMBERS_ONLY !== "0";
+}
+
+/** Owners/admins (ADMIN_EMAILS, comma separated) get in without paying. */
+export async function isOwner(admin: SupabaseClient, userId: string): Promise<boolean> {
+  const list = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (!list.length) return false;
+  const { data } = await admin.auth.admin.getUserById(userId);
+  return list.includes(data.user?.email?.toLowerCase() ?? "");
+}
+
+/** Can this user watch and upload VYRO videos? */
+export async function isMember(admin: SupabaseClient, userId: string): Promise<boolean> {
+  if (!membersOnly()) return true;
+  return (await isPremium(admin, userId)) || (await isOwner(admin, userId));
 }
 
 /** Returns the Stripe customer for a user, creating and remembering it if needed. */

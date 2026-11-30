@@ -14,13 +14,13 @@ import { useToast } from "../ui/Toast";
 
 const PERKS = [
   { icon: ArrowDownToLine, title: "Watch offline", body: "Download videos inside the app and play them with no internet: on the plane, on the road, anywhere." },
-  { icon: InfinityIcon, title: "Upload without limits", body: "Free accounts publish 5 videos every 30 days. Premium uploads as much as you want." },
+  { icon: InfinityIcon, title: "Upload without limits", body: "Publish as much as you create, with no limits." },
   { icon: BadgeCheck, title: "Premium badge", body: "A volt Premium badge on your account, and you help keep VYRO independent." },
 ];
 
 const PLANS = {
-  monthly: { price: "$5.99", per: "month", note: "Billed every month." },
-  yearly: { price: "$59.99", per: "year", note: "Billed once a year. That's $5.00 a month." },
+  monthly: { price: "$7.99", per: "month", note: "Billed every month." },
+  yearly: { price: "$79.99", per: "year", note: "Billed once a year. That's $6.67 a month." },
 } as const;
 type Plan = keyof typeof PLANS;
 
@@ -126,7 +126,7 @@ export function PremiumView() {
               {p.renewsAt
                 ? p.cancelAtPeriodEnd
                   ? tr("Cancelled. Premium stays on until {v0}.", { v0: dateFmt(p.renewsAt) })
-                  : tr("Renews on {v0} for {v1}.", { v0: dateFmt(p.renewsAt), v1: p.plan === "year" ? "$59.99" : "$5.99" })
+                  : tr("Renews on {v0} for {v1}.", { v0: dateFmt(p.renewsAt), v1: p.plan === "year" ? "$79.99" : "$7.99" })
                 : tr("Thanks for backing VYRO.")}
             </p>
             {p.status === "past_due" && <p className="mt-3 rounded-xl bg-danger/10 px-3 py-2 text-sm">{tr("Your last payment didn't go through. Update your card in Manage subscription.")}</p>}
@@ -145,7 +145,7 @@ export function PremiumView() {
                   className={cn("h-10 rounded-full text-sm font-semibold transition-colors", plan === k ? "bg-paper text-ink" : "text-fog hover:text-paper")}
                 >
                   {k === "monthly" ? tr("Monthly") : tr("Yearly")}
-                  {k === "yearly" && <span className={cn("ml-1.5 rounded-full px-1.5 py-px text-[11px] font-bold", plan === k ? "bg-volt text-volt-ink" : "bg-graphite text-volt")}>{tr("Save $11.89")}</span>}
+                  {k === "yearly" && <span className={cn("ml-1.5 rounded-full px-1.5 py-px text-[11px] font-bold", plan === k ? "bg-volt text-volt-ink" : "bg-graphite text-volt")}>{tr("Save $15.89")}</span>}
                 </button>
               ))}
             </div>

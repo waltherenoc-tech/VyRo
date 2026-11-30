@@ -29,10 +29,17 @@ import { StickyPlayer } from "./StickyPlayer";
 import { CommentsDrawer } from "./CommentsDrawer";
 import { CommentsButton, NextButton } from "./WatchExtras";
 import { AutoplayToggle } from "./AutoplayToggle";
+import { MembersGate } from "../premium/MembersWall";
 
 const pill = "inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel";
 
+/** YouTube-hosted videos are free; VYRO's own videos need a membership. */
 export function WatchView({ video }: { video: Video }) {
+  if (video.playback.provider === "youtube") return <WatchViewInner video={video} />;
+  return <MembersGate><WatchViewInner video={video} /></MembersGate>;
+}
+
+function WatchViewInner({ video }: { video: Video }) {
   const creator = catalog.getCreator(video.creatorId)!;
   const lib = useLibrary();
   const toast = useToast();

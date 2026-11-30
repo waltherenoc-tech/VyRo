@@ -7,6 +7,10 @@ import { useSession } from "../store/session";
 export interface PremiumStatus {
   /** Stripe is set up on the server, so Premium rules apply. */
   enabled: boolean;
+  /** VYRO videos require a membership (YouTube stays free). */
+  membersOnly: boolean;
+  /** Can watch VYRO videos (paid member, owner, or memberships are off). */
+  member: boolean;
   premium: boolean;
   status: string;
   /** "month" | "year" */
@@ -17,7 +21,7 @@ export interface PremiumStatus {
   loaded: boolean;
 }
 
-const EMPTY: PremiumStatus = { enabled: false, premium: false, status: "none", plan: null, renewsAt: null, cancelAtPeriodEnd: false, hasCustomer: false, loaded: false };
+const EMPTY: PremiumStatus = { enabled: false, membersOnly: false, member: true, premium: false, status: "none", plan: null, renewsAt: null, cancelAtPeriodEnd: false, hasCustomer: false, loaded: false };
 let state = EMPTY;
 let forUser: string | null | undefined;
 const listeners = new Set<() => void>();

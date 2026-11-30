@@ -22,7 +22,7 @@ export function SignInForm() {
   const next = params.get("next")?.startsWith("/") ? params.get("next")! : "/";
   const toast = useToast();
   // The reset email links back here with ?mode=update, already signed in for a short time.
-  const [mode, setMode] = useState<Mode>(() => (params.get("mode") === "update" ? "update" : "sign-in"));
+  const [mode, setMode] = useState<Mode>(() => (params.get("mode") === "update" ? "update" : params.get("mode") === "sign-up" ? "sign-up" : "sign-in"));
   const [confirm, setConfirm] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

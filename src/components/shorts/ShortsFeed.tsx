@@ -2,6 +2,8 @@
 
 
 import { tr } from "@/lib/i18n";
+import { useMembership } from "@/lib/billing/useMembership";
+import { MembersWall } from "../premium/MembersWall";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -170,10 +172,20 @@ function ShortItem({ short, active, shared }: { short: Short; active: boolean; s
   }
 }
 
+/** Shorts that play from YouTube are free; VYRO's own Shorts need a membership. */
 export function ShortsFeed() {
   useCatalogVersion();
+  const { checking, locked } = useMembership();
+  if (checking) return <div className="h-[calc(100dvh-var(--header-h))] bg-black" />;
+  if (locked && !catalog.listShorts().some((s) => s.playback.provider === "youtube")) return <MembersWall />;
+  return <ShortsFeedInner onlyYouTube={locked} />;
+}
+
+function ShortsFeedInner({ onlyYouTube }: { onlyYouTube: boolean }) {
+  useCatalogVersion();
   const params = useSearchParams();
-  const shorts = catalog.listShorts();
+  const all = catalog.listShorts();
+  const shorts = onlyYouTube ? all.filter((s) => s.playback.provider === "youtube") : all;
   const startId = params.get("id");
   const [activeId, setActiveId] = useState(startId ?? shorts[0]?.id ?? "");
   const [muted, setMuted] = useState(true);

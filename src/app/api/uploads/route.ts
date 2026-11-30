@@ -4,7 +4,7 @@ import { getAdmin } from "@/lib/supabase/admin.server";
 import { getUserIdFromRequest } from "@/lib/supabase/auth.server";
 import { channelOf } from "@/lib/server/videos.server";
 import { CATEGORIES } from "@/lib/types";
-import { isPremium, isStripeConfigured } from "@/lib/billing/stripe.server";
+import { isMember, isPremium, isStripeConfigured, membersOnly } from "@/lib/billing/stripe.server";
 
 /** Free accounts can publish this many uploads every 30 days; Premium is unlimited. */
 export const FREE_UPLOADS_PER_30_DAYS = 5;
@@ -64,7 +64,8 @@ export async function POST(req: Request) {
   const channelId = await channelOf(admin, userId);
   if (!channelId) return NextResponse.json({ error: "no_channel" }, { status: 400 });
 
-  if (isStripeConfigured() && !(await isPremium(admin, userId))) {
+  if (membersOnly() && !(await isMember(admin, userId))) return NextResponse.json({ error: "members_only" }, { status: 402 });
+  if (isStripeConfigured() && !membersOnly() && !(await isPremium(admin, userId))) {
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const { count } = await admin.from("videos").select("id", { count: "exact", head: true }).eq("channel_id", channelId).eq("provider", provider.name).gte("created_at", since);
     if ((count ?? 0) >= FREE_UPLOADS_PER_30_DAYS) return NextResponse.json({ error: "upload_limit", limit: FREE_UPLOADS_PER_30_DAYS }, { status: 402 });

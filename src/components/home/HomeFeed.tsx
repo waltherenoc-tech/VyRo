@@ -9,6 +9,9 @@ import { Flame } from "lucide-react";
 import { CATEGORIES, type Category, type Video } from "@/lib/types";
 import { catalog } from "@/lib/services/catalog";
 import { ContinueWatching } from "./ContinueWatching";
+import { Skeleton } from "../ui/Skeleton";
+import { useMembership } from "@/lib/billing/useMembership";
+import { MembersWall } from "../premium/MembersWall";
 import { hasSignals, recommend } from "@/lib/services/recommend";
 import { useLibrary } from "@/lib/store/library";
 import { useCatalogVersion } from "@/lib/data/useCatalogVersion";
@@ -40,10 +43,22 @@ export function HomeFeed() {
     window.scrollTo({ top: 0 });
   };
 
+  const { checking, locked } = useMembership();
+  if (checking) return <div className="mx-auto max-w-[1800px] px-4 py-6 sm:px-6"><Skeleton className="aspect-[21/9] w-full rounded-3xl" /></div>;
+
   return (
     <div className="mx-auto max-w-[1800px] px-4 sm:px-6">
       <CategoryChips value={category} onChange={setCategory} />
-      {catalog.allVideos().length === 0 ? (
+      {locked ? (
+        <div className="space-y-10 pb-8 pt-2">
+          <MembersWall compact />
+          <ContinueWatching />
+          <section>
+            <SectionHeader title={tr("Free on VYRO: YouTube")} note={category === "All" ? tr("Real videos from YouTube, playing inside VYRO") : tr("{category} on YouTube", { category })} />
+            <YouTubeResults key={category} query={category === "All" ? "trending" : category} />
+          </section>
+        </div>
+      ) : catalog.allVideos().length === 0 ? (
         <div className="space-y-10 pb-8 pt-2">
           <ContinueWatching />
           <EmptyState icon={Upload} title={tr("No VYRO uploads yet")} body={tr("Upload the first video and it shows up here for everyone. Until then, watch anything from YouTube right here.")} action={<Link href="/upload" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">{tr("Upload a video")}</Link>} />
