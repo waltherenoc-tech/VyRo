@@ -346,8 +346,11 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
   }, [gcast.connected]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection after mount
-    setPipSupported(typeof document !== "undefined" && "pictureInPictureEnabled" in document && document.pictureInPictureEnabled);
+    const el = video.current as (HTMLVideoElement & { webkitSupportsPresentationMode?: (m: string) => boolean }) | null;
+    setPipSupported(
+      (typeof document !== "undefined" && "pictureInPictureEnabled" in document && document.pictureInPictureEnabled) ||
+        Boolean(el?.webkitSupportsPresentationMode?.("picture-in-picture")),
+    );
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFs);
     return () => document.removeEventListener("fullscreenchange", onFs);
@@ -431,13 +434,33 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
   }, []);
 
   const togglePip = useCallback(async () => {
-    const el = video.current;
+    const el = video.current as (HTMLVideoElement & { webkitPresentationMode?: string; webkitSetPresentationMode?: (m: string) => void }) | null;
     if (!el) return;
     try {
       if (document.pictureInPictureElement) await document.exitPictureInPicture();
-      else await el.requestPictureInPicture();
-    } catch {}
+      else if (el.webkitPresentationMode === "picture-in-picture") el.webkitSetPresentationMode?.("inline");
+      else if (document.pictureInPictureEnabled) await el.requestPictureInPicture();
+      else el.webkitSetPresentationMode?.("picture-in-picture");
+    } catch {
+      try { el.webkitSetPresentationMode?.("picture-in-picture"); } catch {}
+    }
   }, []);
+
+  // Floating window when leaving the app: if the video is playing and you switch apps or go home,
+  // it moves to Picture in Picture (where the browser allows it), so you keep watching.
+  useEffect(() => {
+    const el = video.current as (HTMLVideoElement & { webkitPresentationMode?: string; webkitSetPresentationMode?: (m: string) => void }) | null;
+    if (!el) return;
+    el.setAttribute("autopictureinpicture", "");
+    const onHide = () => {
+      if (document.visibilityState !== "hidden" || el.paused || el.ended || bgAt !== null) return;
+      if (document.pictureInPictureElement || el.webkitPresentationMode === "picture-in-picture") return;
+      if (document.pictureInPictureEnabled) el.requestPictureInPicture().catch(() => { try { el.webkitSetPresentationMode?.("picture-in-picture"); } catch {} });
+      else { try { el.webkitSetPresentationMode?.("picture-in-picture"); } catch {} }
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [bgAt]);
 
   const selectLevel = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
     const i = Number(e.currentTarget.dataset.level);
@@ -659,7 +682,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
               <Headphones className="h-5 w-5" />
             </button>
             {pipSupported && (
-              <button onClick={togglePip} aria-label="Picture in picture (i)" className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+              <button onClick={togglePip} aria-label="Picture in picture (i)" title="Floating window: keep watching while you use other apps" className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
                 <PictureInPicture2 className="h-5 w-5" />
               </button>
             )}
