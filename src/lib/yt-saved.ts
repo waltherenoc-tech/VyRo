@@ -4,10 +4,12 @@ import { useSyncExternalStore } from "react";
 
 /** Likes, dislikes and Watch Later for YouTube videos, kept on this device. */
 export interface YtMeta { id: string; title: string; channel: string; thumbnail: string; durationSec: number }
-interface State { liked: YtMeta[]; disliked: string[]; later: YtMeta[] }
+/** A YouTube channel you follow from VYRO. */
+export interface YtChannelRef { id: string; title: string; avatar: string }
+interface State { liked: YtMeta[]; disliked: string[]; later: YtMeta[]; follows: YtChannelRef[] }
 
 const KEY = "vyro.yt-saved.v1";
-const EMPTY: State = { liked: [], disliked: [], later: [] };
+const EMPTY: State = { liked: [], disliked: [], later: [], follows: [] };
 let state: State = EMPTY;
 let loaded = false;
 const subs = new Set<() => void>();
@@ -41,6 +43,34 @@ export const ytSaved = {
     const on = !state.later.some((x) => x.id === m.id);
     set({ ...state, later: on ? [m, ...state.later] : state.later.filter((x) => x.id !== m.id) });
     return on;
+  },
+  toggleFollow(c: YtChannelRef) {
+    load();
+    const on = !state.follows.some((x) => x.id === c.id);
+    set({ ...state, follows: on ? [c, ...state.follows] : state.follows.filter((x) => x.id !== c.id) });
+    return on;
+  },
+  /** Adds channels followed on another device (ids from the account). */
+  mergeFollows(ids: string[]) {
+    load();
+    const known = new Set(state.follows.map((x) => x.id));
+    const extra = ids.filter((id) => !known.has(id)).map((id) => ({ id, title: "", avatar: "" }));
+    if (extra.length) set({ ...state, follows: [...state.follows, ...extra] });
+  },
+  /** Fills in names and pictures fetched from YouTube. */
+  updateChannels(info: { id: string; title: string; avatar: string }[]) {
+    load();
+    let changed = false;
+    const follows = state.follows.map((f) => {
+      const i = info.find((x) => x.id === f.id);
+      if (i && (i.title !== f.title || i.avatar !== f.avatar)) { changed = true; return { id: f.id, title: i.title, avatar: i.avatar }; }
+      return f;
+    });
+    if (changed) set({ ...state, follows });
+  },
+  followIds() {
+    load();
+    return state.follows.map((f) => f.id);
   },
   remove(list: "liked" | "later", id: string) {
     load();

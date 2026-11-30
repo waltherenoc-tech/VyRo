@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { CATEGORIES, type Category } from "@/lib/types";
 import { cn } from "@/lib/format";
 
@@ -7,7 +9,7 @@ export function CategoryChips({ value, onChange }: { value: Category | "All"; on
   const all: (Category | "All")[] = ["All", ...CATEGORIES];
   return (
     <div className="sticky top-[var(--header-h)] z-20 -mx-4 bg-ink/90 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
-      <div role="tablist" aria-label="Categories" className="no-scrollbar flex gap-2 overflow-x-auto">
+      <div role="tablist" aria-label={tr("Categories")} className="no-scrollbar flex gap-2 overflow-x-auto">
         {all.map((c) => {
           const active = c === value;
           return (
@@ -21,7 +23,7 @@ export function CategoryChips({ value, onChange }: { value: Category | "All"; on
                 active ? "bg-paper text-ink" : "bg-graphite text-paper hover:bg-steel",
               )}
             >
-              {c}
+              {tr(c)}
             </button>
           );
         })}

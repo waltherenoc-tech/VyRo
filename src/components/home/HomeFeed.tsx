@@ -1,11 +1,14 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Flame } from "lucide-react";
 import { CATEGORIES, type Category, type Video } from "@/lib/types";
 import { catalog } from "@/lib/services/catalog";
+import { ContinueWatching } from "./ContinueWatching";
 import { hasSignals, recommend } from "@/lib/services/recommend";
 import { useLibrary } from "@/lib/store/library";
 import { useCatalogVersion } from "@/lib/data/useCatalogVersion";
@@ -42,9 +45,10 @@ export function HomeFeed() {
       <CategoryChips value={category} onChange={setCategory} />
       {catalog.allVideos().length === 0 ? (
         <div className="space-y-10 pb-8 pt-2">
-          <EmptyState icon={Upload} title="No VYRO uploads yet" body="Upload the first video and it shows up here for everyone. Until then, watch anything from YouTube right here." action={<Link href="/upload" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">Upload a video</Link>} />
+          <ContinueWatching />
+          <EmptyState icon={Upload} title={tr("No VYRO uploads yet")} body={tr("Upload the first video and it shows up here for everyone. Until then, watch anything from YouTube right here.")} action={<Link href="/upload" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">{tr("Upload a video")}</Link>} />
           <section>
-            <SectionHeader title="Popular on YouTube" note={category === "All" ? "Real videos from YouTube, playing inside VYRO" : `${category} on YouTube`} />
+            <SectionHeader title={tr("Popular on YouTube")} note={category === "All" ? tr("Real videos from YouTube, playing inside VYRO") : tr("{category} on YouTube", { category })} />
             <YouTubeResults key={category} query={category === "All" ? "trending" : category} />
           </section>
         </div>
@@ -66,12 +70,13 @@ function AllFeed({ signals, hidden, hydrated }: { signals: ReturnType<typeof use
 
   return (
     <div className="space-y-12 pb-8 pt-2">
+      <ContinueWatching />
       <Spotlight video={spotlight} />
 
       <section>
         <SectionHeader
-          title={personalized ? "Recommended for you" : "Popular right now"}
-          note={personalized ? "Picked from what you watch, like and subscribe to on this device" : "Watch a few videos and this turns into recommendations for you"}
+          title={personalized ? tr("Recommended for you") : tr("Popular right now")}
+          note={personalized ? tr("Picked from what you watch, like and subscribe to on this device") : tr("Watch a few videos and this turns into recommendations for you")}
         />
         <VideoGrid>
           {hydrated ? recommended.map((v, i) => <VideoCard key={v.id} video={v} priority={i < 4} />) : Array.from({ length: 8 }, (_, i) => <VideoCardSkeleton key={i} />)}
@@ -79,22 +84,22 @@ function AllFeed({ signals, hidden, hydrated }: { signals: ReturnType<typeof use
       </section>
 
       {catalog.listShorts().length > 0 && <section>
-        <SectionHeader title="VYRO Shorts" note="Quick hits, vertical and full screen" action={<Link href="/shorts" className="rounded-full px-3 py-1.5 text-sm font-semibold text-volt hover:bg-graphite">Open Shorts</Link>} />
-        <Rail label="Shorts">{catalog.listShorts().map((s) => <ShortCard key={s.id} short={s} />)}</Rail>
+        <SectionHeader title={tr("VYRO Shorts")} note={tr("Quick hits, vertical and full screen")} action={<Link href="/shorts" className="rounded-full px-3 py-1.5 text-sm font-semibold text-volt hover:bg-graphite">{tr("Open Shorts")}</Link>} />
+        <Rail label={tr("Shorts")}>{catalog.listShorts().map((s) => <ShortCard key={s.id} short={s} />)}</Rail>
       </section>}
 
       <section>
-        <SectionHeader title="Trending" note="Ranked by views per hour since upload" />
+        <SectionHeader title={tr("Trending")} note={tr("Ranked by views per hour since upload")} />
         <TrendingList videos={trending} />
       </section>
 
       <section>
-        <SectionHeader title="Creators to know" note="Channels people are subscribing to this week" />
-        <Rail label="Popular creators">{creators.map((c) => <CreatorCard key={c.id} creator={c} />)}</Rail>
+        <SectionHeader title={tr("Creators to know")} note={tr("Channels people are subscribing to this week")} />
+        <Rail label={tr("Popular creators")}>{creators.map((c) => <CreatorCard key={c.id} creator={c} />)}</Rail>
       </section>
 
       <section>
-        <SectionHeader title="Recently uploaded" />
+        <SectionHeader title={tr("Recently uploaded")} />
         <VideoGrid>{recent.map((v) => <VideoCard key={v.id} video={v} />)}</VideoGrid>
       </section>
     </div>
@@ -124,18 +129,18 @@ function CategoryFeed({ category, hidden }: { category: Category; hidden: string
   const creators = catalog.listCreators().filter((c) => c.primaryCategory === category);
 
   if (!visible.length)
-    return <EmptyState icon={Flame} title={`No ${category.toLowerCase()} videos yet`} body="Be the first creator to post in this category, or pick another one above." action={<Link href="/upload" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">Upload a video</Link>} />;
+    return <EmptyState icon={Flame} title={tr("No {v0} videos yet", { v0: category.toLowerCase() })} body={tr("Be the first creator to post in this category, or pick another one above.")} action={<Link href="/upload" className="inline-flex h-10 items-center rounded-full bg-volt px-5 text-sm font-semibold text-volt-ink">{tr("Upload a video")}</Link>} />;
 
   return (
     <div className="space-y-10 pb-8 pt-2">
       {creators.length > 0 && (
         <section>
-          <SectionHeader title={`${category} creators`} />
-          <Rail label={`${category} creators`}>{creators.map((c) => <CreatorCard key={c.id} creator={c} />)}</Rail>
+          <SectionHeader title={tr("{category} creators", { category })} />
+          <Rail label={tr("{category} creators", { category })}>{creators.map((c) => <CreatorCard key={c.id} creator={c} />)}</Rail>
         </section>
       )}
       <section>
-        <SectionHeader title={`Latest in ${category}`} note={`${visible.length} videos`} />
+        <SectionHeader title={tr("Latest in {category}", { category })} note={tr("{length} videos", { length: visible.length })} />
         <VideoGrid>{visible.map((v, i) => <VideoCard key={v.id} video={v} priority={i < 4} />)}</VideoGrid>
         {cursor !== null && (
           <div ref={sentinel} className="mt-8"><VideoGrid>{Array.from({ length: 4 }, (_, i) => <VideoCardSkeleton key={i} />)}</VideoGrid></div>

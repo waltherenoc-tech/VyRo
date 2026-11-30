@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -21,8 +23,8 @@ export function BackButton() {
   return (
     <button
       onClick={() => (trail.length > 1 ? router.back() : router.push("/"))}
-      aria-label="Go back"
-      title="Back"
+      aria-label={tr("Go back")}
+      title={tr("Back")}
       className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-paper hover:bg-graphite"
     >
       <ArrowLeft className="h-5 w-5" />

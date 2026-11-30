@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "./Button";
@@ -26,7 +28,7 @@ export function Dialog({ open, onClose, title, children, footer }: { open: boole
       <div ref={panel} role="dialog" aria-modal="true" aria-label={title} className="w-full animate-pop rounded-t-2xl border border-steel bg-charcoal p-5 shadow-2xl sm:max-w-md sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-lg font-bold tracking-tight">{title}</h2>
-          <button data-close aria-label="Close" onClick={onClose} className="rounded-full p-1.5 text-fog hover:bg-graphite hover:text-paper">
+          <button data-close aria-label={tr("Close")} onClick={onClose} className="rounded-full p-1.5 text-fog hover:bg-graphite hover:text-paper">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -45,7 +47,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
       title={title}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}>{tr("Cancel")}</Button>
           <Button variant="danger" onClick={() => { onConfirm(); onClose(); }}>{confirmLabel}</Button>
         </>
       }

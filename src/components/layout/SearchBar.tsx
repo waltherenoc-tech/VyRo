@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, History, Search, X } from "lucide-react";
@@ -70,7 +72,7 @@ export function SearchBar({ autoFocus = false, onDone, onBack }: { autoFocus?: b
       className="relative flex w-full items-center gap-2"
     >
       {onBack && (
-        <button type="button" onClick={onBack} aria-label="Close search" className="rounded-full p-2 text-paper hover:bg-graphite">
+        <button type="button" onClick={onBack} aria-label={tr("Close search")} className="rounded-full p-2 text-paper hover:bg-graphite">
           <ArrowLeft className="h-5 w-5" />
         </button>
       )}
@@ -86,8 +88,8 @@ export function SearchBar({ autoFocus = false, onDone, onBack }: { autoFocus?: b
             if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(-1, a - 1)); }
             if (e.key === "Escape") setOpen(false);
           }}
-          placeholder="Search videos, creators, playlists"
-          aria-label="Search"
+          placeholder={tr("Search videos, creators, playlists")}
+          aria-label={tr("Search")}
           role="combobox"
           aria-expanded={open && items.length > 0}
           aria-controls={listId}
@@ -96,11 +98,11 @@ export function SearchBar({ autoFocus = false, onDone, onBack }: { autoFocus?: b
           className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] text-paper placeholder:text-mist focus:outline-none"
         />
         {value && (
-          <button type="button" aria-label="Clear search" onClick={() => { setValue(""); input.current?.focus(); }} className="mr-1 rounded-full p-1.5 text-fog hover:bg-graphite hover:text-paper">
+          <button type="button" aria-label={tr("Clear search")} onClick={() => { setValue(""); input.current?.focus(); }} className="mr-1 rounded-full p-1.5 text-fog hover:bg-graphite hover:text-paper">
             <X className="h-4 w-4" />
           </button>
         )}
-        <button type="submit" aria-label="Search" className="mr-1 grid h-8 w-12 place-items-center rounded-full bg-graphite text-paper hover:bg-steel">
+        <button type="submit" aria-label={tr("Search")} className="mr-1 grid h-8 w-12 place-items-center rounded-full bg-graphite text-paper hover:bg-steel">
           <Search className="h-4 w-4" />
         </button>
       </div>
@@ -109,8 +111,8 @@ export function SearchBar({ autoFocus = false, onDone, onBack }: { autoFocus?: b
         <ul id={listId} role="listbox" className={cn("absolute left-0 right-0 top-12 z-[70] animate-pop overflow-hidden rounded-2xl border border-steel bg-graphite py-2 shadow-2xl shadow-black/70", onBack && "left-11")}>
           {!trimmed && (
             <li className="flex items-center justify-between px-4 pb-1 pt-1 text-xs text-mist">
-              Recent searches
-              <a href="/history?tab=searches" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); setOpen(false); router.push("/history?tab=searches"); onDone?.(); }} className="font-semibold text-fog hover:text-paper">See all</a>
+              {tr("Recent searches")}
+              <a href="/history?tab=searches" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); setOpen(false); router.push("/history?tab=searches"); onDone?.(); }} className="font-semibold text-fog hover:text-paper">{tr("See all")}</a>
             </li>
           )}
           {items.map((it, i) => (
@@ -120,7 +122,7 @@ export function SearchBar({ autoFocus = false, onDone, onBack }: { autoFocus?: b
                 <span className="truncate">{it.text}</span>
               </button>
               {it.recent && (
-                <button type="button" aria-label={`Remove ${it.text} from recent searches`} onMouseDown={(e) => e.preventDefault()} onClick={() => removeRecentSearch(it.text)} className="mr-2 rounded-full p-1.5 text-mist hover:bg-ink hover:text-paper">
+                <button type="button" aria-label={tr("Remove {text} from recent searches", { text: it.text })} onMouseDown={(e) => e.preventDefault()} onClick={() => removeRecentSearch(it.text)} className="mr-2 rounded-full p-1.5 text-mist hover:bg-ink hover:text-paper">
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}

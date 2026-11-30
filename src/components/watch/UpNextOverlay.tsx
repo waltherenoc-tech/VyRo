@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Play, X } from "lucide-react";
@@ -42,16 +44,16 @@ export function UpNextOverlay({ next }: { next?: NextVideo | null }) {
           <img src={next.thumbnail} alt="" className="hidden aspect-video w-36 rounded-lg object-cover sm:block" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase text-white/60">{left !== null ? `Up next in ${left}` : "Up next"}</p>
+          <p className="text-xs font-semibold uppercase text-white/60">{left !== null ? tr("Up next in {left}", { left }) : tr("Up next")}</p>
           <p className="mt-0.5 line-clamp-2 font-semibold leading-snug">{next.title}</p>
           {next.channel && <p className="truncate text-xs text-white/60">{next.channel}</p>}
           <div className="mt-3 flex gap-2">
             <button onClick={() => { setShown(false); setLeft(null); }} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-4 text-sm font-semibold hover:bg-white/25">
-              <X className="h-4 w-4" />Cancel
+              <X className="h-4 w-4" />{tr("Cancel")}
             </button>
             <button onClick={() => router.push(next.href)} className="relative inline-flex h-9 items-center gap-1.5 overflow-hidden rounded-full bg-white px-4 text-sm font-semibold text-black">
               <span className="absolute inset-y-0 left-0 bg-volt/60 transition-[width] duration-1000 ease-linear" style={{ width: `${pct}%` }} />
-              <span className="relative inline-flex items-center gap-1.5"><Play className="h-4 w-4 fill-black" />Play now</span>
+              <span className="relative inline-flex items-center gap-1.5"><Play className="h-4 w-4 fill-black" />{tr("Play now")}</span>
             </button>
           </div>
         </div>

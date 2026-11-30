@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpToLine, X } from "lucide-react";
 import { cn } from "@/lib/format";
@@ -51,10 +53,10 @@ export function StickyPlayer({ children, next }: { children: React.ReactNode; ne
         <UpNextOverlay key={next?.href ?? "none"} next={next} />
         {mini && (
           <div className="absolute right-2 top-2 z-30 flex gap-1.5">
-            <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to the video" title="Back to the video" className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white hover:bg-black">
+            <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label={tr("Back to the video")} title={tr("Back to the video")} className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white hover:bg-black">
               <ArrowUpToLine className="h-4 w-4" />
             </button>
-            <button onClick={() => { window.dispatchEvent(new Event(PAUSE_EVENT)); setDismissed(true); }} aria-label="Close mini player" title="Close" className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white hover:bg-black">
+            <button onClick={() => { window.dispatchEvent(new Event(PAUSE_EVENT)); setDismissed(true); }} aria-label={tr("Close mini player")} title={tr("Close")} className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white hover:bg-black">
               <X className="h-4 w-4" />
             </button>
           </div>

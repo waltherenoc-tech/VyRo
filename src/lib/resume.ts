@@ -4,8 +4,12 @@
  */
 const KEY = "vyro.resume.v1";
 const MAX = 300;
+export const RESUME_CHANGED = "vyro:resume-changed";
+const CHANGED = RESUME_CHANGED;
 
-type Entry = { t: number; d: number; at: number };
+/** Title/picture kept for YouTube videos so "Continue watching" can show them. */
+export type ResumeMeta = { title: string; thumbnail: string; channel: string };
+type Entry = { t: number; d: number; at: number; m?: ResumeMeta };
 type Store = Record<string, Entry>;
 
 function read(): Store {
@@ -23,6 +27,7 @@ function write(s: Store) {
       ids.sort((a, b) => s[a].at - s[b].at).slice(0, ids.length - MAX).forEach((id) => delete s[id]);
     }
     localStorage.setItem(KEY, JSON.stringify(s));
+    window.dispatchEvent(new Event(CHANGED));
   } catch {}
 }
 
@@ -40,7 +45,12 @@ export function saveResume(id: string, t: number, duration: number) {
   if (!id || !Number.isFinite(t)) return;
   const s = read();
   if (duration > 0 && t > duration - 15) delete s[id];
-  else s[id] = { t: Math.floor(t), d: Number.isFinite(duration) ? Math.floor(duration) : 0, at: Date.now() };
+  else {
+    const prev = s[id];
+    // Saving every few seconds shouldn't spam listeners: only notify when it moved 5s+.
+    if (prev && Math.abs(prev.t - t) < 5 && prev.d) return;
+    s[id] = { t: Math.floor(t), d: Number.isFinite(duration) ? Math.floor(duration) : 0, at: Date.now(), m: prev?.m };
+  }
   write(s);
 }
 
@@ -54,4 +64,27 @@ export function formatClock(sec: number) {
   const s = Math.max(0, Math.floor(sec));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+}
+
+/** Remembers a YouTube video's title and picture so it can be listed in "Continue watching". */
+export function setResumeMeta(id: string, m: ResumeMeta) {
+  try {
+    const s = read();
+    const e = s[id];
+    if (e && JSON.stringify(e.m) === JSON.stringify(m)) return;
+    s[id] = e ? { ...e, m } : { t: 0, d: 0, at: Date.now(), m };
+    write(s);
+  } catch {}
+}
+
+export interface InProgress { id: string; t: number; d: number; at: number; m?: ResumeMeta }
+
+/** Videos started but not finished, most recent first. */
+export function listInProgress(limit = 20): InProgress[] {
+  const s = read();
+  return Object.entries(s)
+    .filter(([, e]) => e.t >= 10 && !(e.d > 0 && e.t > e.d - 15))
+    .map(([id, e]) => ({ id, ...e }))
+    .sort((a, b) => b.at - a.at)
+    .slice(0, limit);
 }

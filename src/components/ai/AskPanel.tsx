@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowUp, Loader2, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/format";
@@ -73,23 +75,23 @@ export function AskPanel({ open, onClose, target }: { open: boolean; onClose: ()
     <div className="fixed inset-0 z-[70] flex items-end justify-end bg-black/50 lg:items-stretch lg:bg-transparent" onClick={onClose}>
       <section
         role="dialog"
-        aria-label="Ask Gemini about this video"
+        aria-label={tr("Ask Gemini about this video")}
         onClick={(e) => e.stopPropagation()}
         className="flex h-[72dvh] w-full flex-col rounded-t-3xl bg-charcoal shadow-2xl ring-1 ring-steel lg:mt-[var(--header-h)] lg:h-auto lg:w-[420px] lg:rounded-none lg:rounded-tl-3xl"
       >
         <header className="flex items-center gap-3 border-b border-steel px-4 py-3">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#4285f4] via-[#9b72cb] to-[#d96570] text-white"><Sparkles className="h-[18px] w-[18px]" /></span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold leading-tight">Ask Gemini</p>
+            <p className="font-semibold leading-tight">{tr("Ask Gemini")}</p>
             <p className="truncate text-xs text-fog">{target.title}</p>
           </div>
-          <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full hover:bg-graphite"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} aria-label={tr("Close")} className="grid h-9 w-9 place-items-center rounded-full hover:bg-graphite"><X className="h-5 w-5" /></button>
         </header>
 
         <div ref={list} className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
           {msgs.length === 0 && !busy && (
             <div>
-              <p className="text-sm text-fog">Ask anything about this video. Gemini watches it and answers with the moments where things happen.</p>
+              <p className="text-sm text-fog">{tr("Ask anything about this video. Gemini watches it and answers with the moments where things happen.")}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {CHIPS.map((c) => (
                   <button key={c} onClick={() => ask(c)} className="rounded-full bg-graphite px-3.5 py-2 text-left text-sm font-semibold hover:bg-steel">{c}</button>
@@ -107,7 +109,7 @@ export function AskPanel({ open, onClose, target }: { open: boolean; onClose: ()
           {busy && (
             <p className="flex items-center gap-2 text-sm text-fog">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {busy === "watching" ? "Gemini is watching the video. The first answer on a long video can take a minute or two…" : "Thinking…"}
+              {busy === "watching" ? tr("Gemini is watching the video. The first answer on a long video can take a minute or two…") : tr("Thinking…")}
             </p>
           )}
           {error && <p className="rounded-xl bg-graphite px-3 py-2 text-sm text-fog">{error}</p>}
@@ -122,13 +124,13 @@ export function AskPanel({ open, onClose, target }: { open: boolean; onClose: ()
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(input); } }}
               rows={1}
               maxLength={500}
-              placeholder="Ask about this video…"
-              aria-label="Your question"
+              placeholder={tr("Ask about this video…")}
+              aria-label={tr("Your question")}
               className="max-h-28 min-h-[36px] flex-1 resize-none bg-transparent py-2 text-sm outline-none"
             />
-            <button disabled={!input.trim() || !!busy} aria-label="Send" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper text-ink disabled:opacity-40"><ArrowUp className="h-4 w-4" /></button>
+            <button disabled={!input.trim() || !!busy} aria-label={tr("Send")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper text-ink disabled:opacity-40"><ArrowUp className="h-4 w-4" /></button>
           </div>
-          <p className="mt-2 text-center text-[11px] text-mist">Answers come from Gemini and can be wrong.</p>
+          <p className="mt-2 text-center text-[11px] text-mist">{tr("Answers come from Gemini and can be wrong.")}</p>
         </form>
       </section>
     </div>

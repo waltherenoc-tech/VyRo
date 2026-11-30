@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -56,32 +58,32 @@ export function SearchResults() {
   const total = results.videos.length + results.creators.length + results.playlists.length;
 
   if (!q.trim())
-    return <EmptyState icon={SearchX} title="Search VYRO" body="Find videos, creators and playlists. Try a topic like 'speedrun', 'recipe' or 'physics'." />;
+    return <EmptyState icon={SearchX} title={tr("Search VYRO")} body={tr("Find videos, creators and playlists. Try a topic like 'speedrun', 'recipe' or 'physics'.")} />;
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 pb-10 pt-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
         {(["all", "videos", "channels", "playlists", "youtube"] as Kind[]).map((k) => (
-          <button key={k} onClick={() => update("type", k, "all")} aria-pressed={kind === k} className={cn("h-8 rounded-lg px-3 text-sm font-medium", k !== "youtube" && "capitalize", kind === k ? "bg-paper text-ink" : "bg-graphite hover:bg-steel")}>{k === "youtube" ? "YouTube" : k}</button>
+          <button key={k} onClick={() => update("type", k, "all")} aria-pressed={kind === k} className={cn("h-8 rounded-lg px-3 text-sm font-medium", k !== "youtube" && "capitalize", kind === k ? "bg-paper text-ink" : "bg-graphite hover:bg-steel")}>{k === "youtube" ? tr("YouTube") : k}</button>
         ))}
         <button onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} className="ml-auto flex h-8 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-graphite">
-          <SlidersHorizontal className="h-4 w-4" /> Filters{activeFilters ? ` (${activeFilters})` : ""}
+          <SlidersHorizontal className="h-4 w-4" /> {tr("Filters")}{activeFilters ? ` (${activeFilters})` : ""}
         </button>
       </div>
 
       {filtersOpen && (
         <div className="mt-3 grid animate-pop grid-cols-2 gap-3 rounded-2xl border border-steel bg-charcoal p-4 sm:grid-cols-4">
-          <Select label="Sort by" value={sort} onChange={(v) => update("sort", v, "relevance")} options={[["relevance", "Relevance"], ["newest", "Newest"], ["views", "Most viewed"]]} />
-          <Select label="Upload date" value={uploaded} onChange={(v) => update("uploaded", v, "any")} options={[["any", "Any time"], ["today", "Today"], ["week", "This week"], ["month", "This month"], ["year", "This year"]]} />
-          <Select label="Duration" value={duration} onChange={(v) => update("duration", v, "any")} options={[["any", "Any length"], ["short", "Under 4 minutes"], ["medium", "4 to 20 minutes"], ["long", "Over 20 minutes"]]} />
-          <Select label="Category" value={category} onChange={(v) => update("category", v, "All")} options={[["All", "All categories"], ...CATEGORIES.map((c) => [c, c] as [Category, string])]} />
+          <Select label={tr("Sort by")} value={sort} onChange={(v) => update("sort", v, "relevance")} options={[["relevance", tr("Relevance")], ["newest", tr("Newest")], ["views", tr("Most viewed")]]} />
+          <Select label={tr("Upload date")} value={uploaded} onChange={(v) => update("uploaded", v, "any")} options={[["any", tr("Any time")], ["today", tr("Today")], ["week", tr("This week")], ["month", tr("This month")], ["year", tr("This year")]]} />
+          <Select label={tr("Duration")} value={duration} onChange={(v) => update("duration", v, "any")} options={[["any", tr("Any length")], ["short", tr("Under 4 minutes")], ["medium", tr("4 to 20 minutes")], ["long", tr("Over 20 minutes")]]} />
+          <Select label={tr("Category")} value={category} onChange={(v) => update("category", v, "All")} options={[["All", tr("All categories")], ...CATEGORIES.map((c) => [c, c] as [Category, string])]} />
         </div>
       )}
 
-      <p className="mt-5 text-sm text-fog">{kind === "youtube" ? "YouTube" : total} results for <span className="text-paper">&ldquo;{q}&rdquo;</span></p>
+      <p className="mt-5 text-sm text-fog">{kind === "youtube" ? tr("YouTube") : total} {tr("results for")}{" "}<span className="text-paper">&ldquo;{q}&rdquo;</span></p>
 
       {total === 0 && kind !== "youtube" && (
-        <p className="mt-4 text-sm text-fog">Nothing on VYRO matches yet. Here&apos;s what&apos;s on YouTube.</p>
+        <p className="mt-4 text-sm text-fog">{tr("Nothing on VYRO matches yet. Here's what's on YouTube.")}</p>
       )}
 
       {(kind === "all" || kind === "channels") && results.creators.length > 0 && (
@@ -92,7 +94,7 @@ export function SearchResults() {
                 <span className="flex w-[44%] max-w-[360px] justify-center sm:w-[40%]"><Avatar name={c.name} src={c.avatarUrl || undefined} size={96} /></span>
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5 text-lg font-semibold">{c.name}{c.verified && <VerifiedBadge />}</span>
-                  <span className="block text-[13px] text-fog">@{c.handle} / {formatCount(c.subscribers)} subscribers</span>
+                  <span className="block text-[13px] text-fog">@{c.handle} / {formatCount(c.subscribers)} {tr("subscribers")}</span>
                   <span className="mt-1 hidden line-clamp-2 text-[13px] text-mist sm:block">{c.description}</span>
                 </span>
               </Link>
@@ -109,8 +111,8 @@ export function SearchResults() {
             return (
               <li key={p.id}>
                 <Link href={`/watch/${p.videoIds[0]}`} className="flex items-center justify-between rounded-xl border border-steel bg-charcoal p-4 hover:bg-graphite">
-                  <span><span className="font-semibold">{p.name}</span><span className="block text-[13px] text-fog">{c.name}, {p.videoIds.length} videos</span></span>
-                  <span className="text-sm font-semibold text-volt">Play all</span>
+                  <span><span className="font-semibold">{p.name}</span><span className="block text-[13px] text-fog">{c.name}, {p.videoIds.length} {tr("videos")}</span></span>
+                  <span className="text-sm font-semibold text-volt">{tr("Play all")}</span>
                 </Link>
               </li>
             );
@@ -126,7 +128,7 @@ export function SearchResults() {
 
       {(kind === "all" || kind === "youtube") && (
         <section className="mt-10">
-          {kind === "all" && <h2 className="mb-4 border-t border-steel pt-6 font-display text-xl font-bold">From YouTube</h2>}
+          {kind === "all" && <h2 className="mb-4 border-t border-steel pt-6 font-display text-xl font-bold">{tr("From YouTube")}</h2>}
           <YouTubeResults
             key={`${q}-${duration}-${sort}`}
             query={q}

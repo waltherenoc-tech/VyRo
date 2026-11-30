@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/format";
 import { getAutoplayNext, setAutoplayNext } from "@/lib/player-events";
@@ -19,13 +21,13 @@ export function AutoplayToggle({ className }: { className?: string }) {
       role="switch"
       aria-checked={on}
       onClick={() => setAutoplayNext(!on)}
-      title={on ? "Autoplay is on" : "Autoplay is off"}
+      title={on ? tr("Autoplay is on") : tr("Autoplay is off")}
       className={cn("inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-graphite px-3.5 text-sm font-semibold hover:bg-steel", className)}
     >
       <span className={cn("relative h-5 w-9 rounded-full transition-colors", on ? "bg-volt" : "bg-steel")}>
         <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left]", on ? "left-[18px]" : "left-0.5")} />
       </span>
-      Autoplay
+      {tr("Autoplay")}
     </button>
   );
 }

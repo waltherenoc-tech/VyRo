@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Loader2, MessageSquareOff, ThumbsUp } from "lucide-react";
 import { formatCount, timeAgo } from "@/lib/format";
@@ -47,11 +49,11 @@ export function YouTubeComments({ videoId }: { videoId: string }) {
   const yt = `https://www.youtube.com/watch?v=${videoId}`;
 
   return (
-    <section aria-label="Comments" className="mt-6">
+    <section aria-label={tr("Comments")} className="mt-6">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-bold">Comments</h2>
+        <h2 className="font-display text-lg font-bold">{tr("Comments")}</h2>
         <a href={yt} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-fog hover:text-paper">
-          Comment on YouTube <ExternalLink className="h-3.5 w-3.5" />
+          {tr("Comment on YouTube")}{" "}<ExternalLink className="h-3.5 w-3.5" />
         </a>
       </div>
 
@@ -60,7 +62,7 @@ export function YouTubeComments({ videoId }: { videoId: string }) {
       ) : items.length === 0 ? (
         <div className="flex items-center gap-3 rounded-xl bg-charcoal p-4 text-sm text-fog">
           <MessageSquareOff className="h-5 w-5 shrink-0" />
-          {state === "disabled" ? "Comments are turned off for this video." : state === "unavailable" ? "Comments will show here once the YouTube connection is set up." : state === "error" ? "Couldn't load comments right now." : "No comments yet."}
+          {state === "disabled" ? tr("Comments are turned off for this video.") : state === "unavailable" ? tr("Comments will show here once the YouTube connection is set up.") : state === "error" ? tr("Couldn't load comments right now.") : tr("No comments yet.")}
         </div>
       ) : (
         <ul className="space-y-5">
@@ -86,7 +88,7 @@ export function YouTubeComments({ videoId }: { videoId: string }) {
 
       {next && (
         <button onClick={loadMore} disabled={more} className="mt-5 inline-flex h-9 items-center gap-2 rounded-full bg-graphite px-4 text-sm font-semibold hover:bg-steel">
-          {more && <Loader2 className="h-4 w-4 animate-spin" />}Show more comments
+          {more && <Loader2 className="h-4 w-4 animate-spin" />}{tr("Show more comments")}
         </button>
       )}
     </section>

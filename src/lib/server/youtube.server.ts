@@ -136,3 +136,50 @@ export async function videoComments(id: string, pageToken?: string): Promise<{ i
     }),
   };
 }
+
+export interface YouTubeChannel { id: string; title: string; handle: string; avatar: string; banner: string; subscribers: number; videos: number; description: string }
+
+/** Channel details for up to 50 channel ids (1 quota unit). */
+export async function channelDetails(ids: string[]): Promise<YouTubeChannel[]> {
+  const list = ids.filter((x) => /^UC[\w-]{22}$/.test(x)).slice(0, 50);
+  if (!list.length) return [];
+  const p = new URLSearchParams({ part: "snippet,statistics,brandingSettings", id: list.join(","), maxResults: "50", key: key() });
+  const res = await fetch(`${API}/channels?${p}`, { next: { revalidate: 3600 } });
+  if (!res.ok) throw new Error(`YouTube channels ${res.status}`);
+  const j = (await res.json()) as {
+    items?: { id: string; snippet: { title: string; customUrl?: string; description: string; thumbnails: Record<string, { url: string }> }; statistics?: { subscriberCount?: string; videoCount?: string }; brandingSettings?: { image?: { bannerExternalUrl?: string } } }[];
+  };
+  return (j.items ?? []).map((c) => ({
+    id: c.id,
+    title: decode(c.snippet.title),
+    handle: c.snippet.customUrl ?? "",
+    avatar: (c.snippet.thumbnails.high ?? c.snippet.thumbnails.medium ?? c.snippet.thumbnails.default)?.url ?? "",
+    banner: c.brandingSettings?.image?.bannerExternalUrl ?? "",
+    subscribers: Number(c.statistics?.subscriberCount ?? 0),
+    videos: Number(c.statistics?.videoCount ?? 0),
+    description: c.snippet.description ?? "",
+  }));
+}
+
+/** A channel's newest uploads (2 quota units; cached 15 minutes per channel). */
+export async function channelUploads(channelId: string, max = 12, pageToken?: string): Promise<{ items: YouTubeItem[]; next: string | null }> {
+  if (!/^UC[\w-]{22}$/.test(channelId)) return { items: [], next: null };
+  const p = new URLSearchParams({ part: "contentDetails", playlistId: `UU${channelId.slice(2)}`, maxResults: String(Math.min(50, max)), key: key() });
+  if (pageToken) p.set("pageToken", pageToken);
+  const res = await fetch(`${API}/playlistItems?${p}`, { next: { revalidate: 900 } });
+  if (res.status === 404) return { items: [], next: null };
+  if (!res.ok) throw new Error(`YouTube uploads ${res.status}`);
+  const j = (await res.json()) as { nextPageToken?: string; items?: { contentDetails: { videoId: string } }[] };
+  const ids = (j.items ?? []).map((i) => i.contentDetails.videoId);
+  const items = ids.length ? await videoDetails(ids) : [];
+  const order = new Map(ids.map((id, i) => [id, i]));
+  items.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  return { items, next: j.nextPageToken ?? null };
+}
+
+/** Newest videos across several channels, newest first. */
+export async function followingFeed(channelIds: string[], perChannel = 6): Promise<YouTubeItem[]> {
+  const list = channelIds.filter((x) => /^UC[\w-]{22}$/.test(x)).slice(0, 60);
+  const all = await Promise.all(list.map((id) => channelUploads(id, perChannel).then((r) => r.items).catch(() => [] as YouTubeItem[])));
+  return all.flat().filter((v) => !v.isLive || v.durationSec > 0).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 80);
+}

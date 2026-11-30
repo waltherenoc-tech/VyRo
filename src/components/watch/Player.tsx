@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Airplay, Cast, Check, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, Settings, Tv, Volume1, Volume2, VolumeX, Headphones } from "lucide-react";
 import type { PlaybackSource } from "@/lib/streaming/playback";
@@ -167,7 +169,7 @@ function startPlayback(el: HTMLVideoElement, onMuted: () => void) {
 function UnmuteButton({ onClick }: { onClick: () => void }) {
   return (
     <button onClick={onClick} className="absolute left-3 top-3 z-20 inline-flex h-9 items-center gap-2 rounded-full bg-black/80 px-3.5 text-[13px] font-semibold text-white backdrop-blur hover:bg-black">
-      <VolumeX className="h-4 w-4" />Tap to unmute
+      <VolumeX className="h-4 w-4" />{tr("Tap to unmute")}
     </button>
   );
 }
@@ -491,7 +493,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
       onKeyDown={onKey}
       onPointerMove={showControls}
       onPointerLeave={() => playing && setControlsVisible(false)}
-      aria-label={`Video player: ${title}`}
+      aria-label={tr("Video player: {title}", { title })}
       className={cn("group/player relative aspect-video w-full select-none overflow-hidden bg-black focus-visible:outline-none sm:rounded-[16px]", fullscreen && "sm:rounded-none", !visible && "cursor-none")}
     >
       <video
@@ -539,13 +541,13 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
         <div className={cn("absolute inset-0 grid place-items-center text-center", gcast.connected ? "z-20 bg-black" : "pointer-events-none bg-black/80")}>
           <div>
             <Tv className="mx-auto h-10 w-10 text-volt" />
-            <p className="mt-3 font-semibold">Playing on your TV</p>
+            <p className="mt-3 font-semibold">{tr("Playing on your TV")}</p>
             <p className="mt-1 text-sm text-fog">
-              {gcast.connected ? "Control it from your TV remote or the Cast notification." : "Use the controls here to play, pause and seek."}
+              {gcast.connected ? tr("Control it from your TV remote or the Cast notification.") : tr("Use the controls here to play, pause and seek.")}
             </p>
             {gcast.connected && (
               <button onClick={stopCasting} className="mt-4 inline-flex h-9 items-center rounded-full bg-paper px-4 text-sm font-semibold text-ink">
-                Stop casting
+                {tr("Stop casting")}
               </button>
             )}
           </div>
@@ -561,17 +563,17 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
       {error && (
         <div className="absolute inset-0 grid place-items-center bg-black/85 p-6 text-center">
           <div>
-            <p className="font-semibold">This video couldn&apos;t load</p>
-            <p className="mt-1 text-sm text-fog">Check your connection, then try again.</p>
+            <p className="font-semibold">{tr("This video couldn't load")}</p>
+            <p className="mt-1 text-sm text-fog">{tr("Check your connection, then try again.")}</p>
             <button onClick={() => setAttempt((a) => a + 1)} className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-paper px-4 text-sm font-semibold text-ink">
-              <RotateCcw className="h-4 w-4" /> Try again
+              <RotateCcw className="h-4 w-4" /> {tr("Try again")}
             </button>
           </div>
         </div>
       )}
 
       {!playing && !waiting && !error && (
-        <button onClick={togglePlay} aria-label="Play" className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-volt text-volt-ink shadow-2xl">
+        <button onClick={togglePlay} aria-label={tr("Play")} className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-volt text-volt-ink shadow-2xl">
           <Play className="ml-1 h-7 w-7 fill-current" />
         </button>
       )}
@@ -595,7 +597,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
           )}
           <input
             type="range"
-            aria-label="Seek"
+            aria-label={tr("Seek")}
             min={0}
             max={duration || 0}
             step={0.1}
@@ -606,16 +608,16 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
         </div>
 
         <div className="mt-1 flex items-center gap-1 text-paper">
-          <button onClick={togglePlay} aria-label={playing ? "Pause (k)" : "Play (k)"} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+          <button onClick={togglePlay} aria-label={playing ? tr("Pause (k)") : tr("Play (k)")} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
             {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
           </button>
           <div className="group/vol flex items-center">
-            <button onClick={toggleMute} aria-label={muted ? "Unmute (m)" : "Mute (m)"} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+            <button onClick={toggleMute} aria-label={muted ? tr("Unmute (m)") : tr("Mute (m)")} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
               <VolIcon className="h-5 w-5" />
             </button>
             <input
               type="range"
-              aria-label="Volume"
+              aria-label={tr("Volume")}
               min={0}
               max={1}
               step={0.05}
@@ -631,7 +633,7 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
 
           <div className="ml-auto flex items-center gap-1">
             <div className="relative">
-              <button onClick={() => setMenu((m) => (m ? null : "main"))} aria-label="Settings" aria-expanded={menu !== null} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+              <button onClick={() => setMenu((m) => (m ? null : "main"))} aria-label={tr("Settings")} aria-expanded={menu !== null} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
                 <Settings className={cn("h-5 w-5 transition-transform", menu && "rotate-45")} />
               </button>
               {menu && (
@@ -639,10 +641,10 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
                   {menu === "main" && (
                     <>
                       <button role="menuitem" onClick={() => setMenu("speed")} className="flex w-full items-center justify-between px-4 py-2.5 hover:bg-white/10">
-                        Playback speed <span className="text-fog">{speed === 1 ? "Normal" : `${speed}×`}</span>
+                        {tr("Playback speed")}{" "}<span className="text-fog">{speed === 1 ? tr("Normal") : `${speed}×`}</span>
                       </button>
                       <button role="menuitem" onClick={() => levels.length && setMenu("quality")} disabled={!levels.length} className="flex w-full items-center justify-between px-4 py-2.5 hover:bg-white/10 disabled:cursor-default disabled:hover:bg-transparent">
-                        Quality <span className="text-fog">{levels.length ? (level === -1 ? "Auto" : `${levels[level]}p`) : "Source"}</span>
+                        {tr("Quality")}{" "}<span className="text-fog">{levels.length ? (level === -1 ? tr("Auto") : `${levels[level]}p`) : tr("Source")}</span>
                       </button>
                     </>
                   )}
@@ -650,43 +652,43 @@ function NativePlayer({ source, poster, title, onProgress, autoPlay = true, resu
                     SPEEDS.map((s) => (
                       <button key={s} role="menuitemradio" aria-checked={s === speed} onClick={() => { if (video.current) video.current.playbackRate = s; setMenu(null); }} className="flex w-full items-center gap-3 px-4 py-2 hover:bg-white/10">
                         <Check className={cn("h-4 w-4", s === speed ? "text-volt" : "invisible")} />
-                        {s === 1 ? "Normal" : `${s}×`}
+                        {s === 1 ? tr("Normal") : `${s}×`}
                       </button>
                     ))}
                   {menu === "quality" &&
                     [-1, ...levels.map((_, i) => i).sort((a, b) => levels[b] - levels[a])].map((i) => (
                       <button key={i} role="menuitemradio" aria-checked={i === level} data-level={i} onClick={selectLevel} className="flex w-full items-center gap-3 px-4 py-2 hover:bg-white/10">
                         <Check className={cn("h-4 w-4", i === level ? "text-volt" : "invisible")} />
-                        {i === -1 ? "Auto" : `${levels[i]}p`}
+                        {i === -1 ? tr("Auto") : `${levels[i]}p`}
                       </button>
                     ))}
                 </div>
               )}
             </div>
             {airplayAvailable && (
-              <button onClick={showAirplayPicker} aria-label="AirPlay" title="AirPlay" className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", onTv && "text-volt")}>
+              <button onClick={showAirplayPicker} aria-label={tr("AirPlay")} title={tr("AirPlay")} className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", onTv && "text-volt")}>
                 <Airplay className="h-5 w-5" />
               </button>
             )}
             {(castAvailable || gcast.available) && (
-              <button onClick={showCastPicker} aria-label="Cast to TV" title="Cast to TV" className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", (onTv || gcast.connected) && "text-volt")}>
+              <button onClick={showCastPicker} aria-label={tr("Cast to TV")} title={tr("Cast to TV")} className={cn("grid h-10 w-10 place-items-center rounded-full hover:bg-white/10", (onTv || gcast.connected) && "text-volt")}>
                 <Cast className="h-5 w-5" />
               </button>
             )}
             <button
               onClick={() => { const el = video.current; el?.pause(); setBgAt(el?.currentTime ?? 0); }}
-              aria-label="Background play"
-              title="Background play: keep listening with the screen off"
+              aria-label={tr("Background play")}
+              title={tr("Background play: keep listening with the screen off")}
               className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
             >
               <Headphones className="h-5 w-5" />
             </button>
             {pipSupported && (
-              <button onClick={togglePip} aria-label="Picture in picture (i)" title="Floating window: keep watching while you use other apps" className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+              <button onClick={togglePip} aria-label={tr("Picture in picture (i)")} title={tr("Floating window: keep watching while you use other apps")} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
                 <PictureInPicture2 className="h-5 w-5" />
               </button>
             )}
-            <button onClick={toggleFullscreen} aria-label={fullscreen ? "Exit full screen (f)" : "Full screen (f)"} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+            <button onClick={toggleFullscreen} aria-label={fullscreen ? tr("Exit full screen (f)") : tr("Full screen (f)")} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
               {fullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
             </button>
           </div>

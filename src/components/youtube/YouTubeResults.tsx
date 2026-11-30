@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -22,8 +24,8 @@ export interface YouTubeItem {
 
 function YouTubeBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-[#ff0033] px-1.5 py-0.5 text-[10px] font-bold text-white" title="Plays from YouTube">
-      <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 fill-current" aria-hidden><path d="M8 5v14l11-7z" /></svg>YouTube
+    <span className="inline-flex items-center gap-1 rounded bg-[#ff0033] px-1.5 py-0.5 text-[10px] font-bold text-white" title={tr("Plays from YouTube")}>
+      <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 fill-current" aria-hidden><path d="M8 5v14l11-7z" /></svg>{tr("YouTube")}
     </span>
   );
 }
@@ -35,7 +37,7 @@ export function YouTubeRow({ item }: { item: YouTubeItem }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={item.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
         {item.isLive ? (
-          <span className="absolute bottom-1.5 right-1.5 rounded-md bg-danger px-1.5 py-0.5 text-[11px] font-bold text-black">LIVE</span>
+          <span className="absolute bottom-1.5 right-1.5 rounded-md bg-danger px-1.5 py-0.5 text-[11px] font-bold text-black">{tr("LIVE")}</span>
         ) : item.durationSec > 0 ? (
           <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums">{formatDuration(item.durationSec)}</span>
         ) : null}
@@ -50,7 +52,7 @@ export function YouTubeRow({ item }: { item: YouTubeItem }) {
         </p>
         <p className="mt-2 flex items-center gap-2 text-[13px] text-fog">
           <YouTubeBadge />
-          <span className="truncate">{item.channel}</span>
+          {item.channelId ? <Link href={`/ytc/${item.channelId}`} className="truncate hover:text-paper">{item.channel}</Link> : <span className="truncate">{item.channel}</span>}
         </p>
         <p className="mt-2 hidden line-clamp-2 text-[13px] text-mist sm:block">{item.description.split("\n")[0]}</p>
       </div>
@@ -79,7 +81,7 @@ export function YouTubeResults({ query, duration = "any", order = "relevance", o
         const d = await r.json();
         if (!alive) return;
         if (!r.ok) {
-          setError(MSG[d.error] ?? MSG.youtube_error);
+          setError(tr(MSG[d.error] ?? MSG.youtube_error));
           setItems([]);
           return;
         }
@@ -109,13 +111,13 @@ export function YouTubeResults({ query, duration = "any", order = "relevance", o
   if (items === null)
     return <div className="space-y-5">{Array.from({ length: 4 }, (_, i) => <div key={i} className="flex gap-4"><Skeleton className="aspect-video w-[40%] max-w-[360px]" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /></div></div>)}</div>;
   if (error) return <p className="rounded-xl border border-steel bg-charcoal px-4 py-3 text-sm text-fog">{error}</p>;
-  if (!items.length) return <p className="text-sm text-fog">No YouTube results.</p>;
+  if (!items.length) return <p className="text-sm text-fog">{tr("No YouTube results.")}</p>;
   return (
     <div className="space-y-5">
       {items.map((it) => <YouTubeRow key={it.id} item={it} />)}
       {next && (
         <button onClick={more} disabled={loadingMore} className="mx-auto flex h-10 items-center gap-2 rounded-full border border-steel px-5 text-sm font-semibold hover:bg-graphite">
-          {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}Load more from YouTube
+          {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}{tr("Load more from YouTube")}
         </button>
       )}
     </div>

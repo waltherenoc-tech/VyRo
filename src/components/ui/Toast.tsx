@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { Check, Info, AlertTriangle, X } from "lucide-react";
 
@@ -35,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   {t.action.label}
                 </button>
               )}
-              <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className="rounded-md p-1 text-fog hover:bg-steel hover:text-paper">
+              <button aria-label={tr("Dismiss")} onClick={() => dismiss(t.id)} className="rounded-md p-1 text-fog hover:bg-steel hover:text-paper">
                 <X className="h-4 w-4" />
               </button>
             </div>
