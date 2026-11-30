@@ -73,7 +73,7 @@ export async function POST(req: Request) {
           contents: [{ role: "user", parts: [{ file_data: { file_uri: `https://www.youtube.com/watch?v=${info.youtubeId}` } }, { text: NOTES_PROMPT }] }],
           maxOutputTokens: 6000,
           lowMediaResolution: true,
-          timeoutMs: 120_000,
+          timeoutMs: 75_000,
         });
       } else {
         notes = `TITLE: ${info.title}\nDESCRIPTION: ${info.description || "(none)"}\n(Only the title and description are available for this video.)`;
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       { role: "user", parts: [{ text: question }] },
     ];
     const lang = typeof b.lang === "string" ? b.lang.slice(0, 20) : "en";
-    const answer = await generate({ system: SYSTEM(lang), contents, maxOutputTokens: 1200, timeoutMs: 45_000 });
+    const answer = await generate({ system: SYSTEM(lang), contents, maxOutputTokens: 1200, timeoutMs: 25_000 });
     return NextResponse.json({ answer, notes: fresh ? notes : undefined });
   } catch (e) {
     if (e instanceof GeminiError) {

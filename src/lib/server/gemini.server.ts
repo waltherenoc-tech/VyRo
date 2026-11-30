@@ -2,14 +2,15 @@ import "server-only";
 
 /**
  * Minimal Gemini API client (REST, generateContent).
- * Env: GEMINI_API_KEY (required), GEMINI_MODEL (optional, default gemini-3.8-flash).
+ * Env: GEMINI_API_KEY (required), GEMINI_MODEL (optional, default gemini-3.5-flash-lite: the fastest),
+ * GEMINI_FALLBACK_MODELS (optional, comma-separated, used when the main model is busy or slow).
  */
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export const isGeminiConfigured = () => Boolean(process.env.GEMINI_API_KEY);
-const model = () => process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const model = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 /** Backup models used when the main one is overloaded (503/500/429). */
-const fallbacks = () => (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.5-flash-lite,gemini-3.6-flash").split(",").map((m) => m.trim()).filter(Boolean);
+const fallbacks = () => (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.6-flash,gemini-3.8-flash").split(",").map((m) => m.trim()).filter(Boolean);
 const busy = (status: number) => status === 503 || status === 500 || status === 429 || status === 504;
 
 export type GeminiPart = { text: string } | { file_data: { file_uri: string; mime_type?: string } };
@@ -53,6 +54,7 @@ export async function generate(opts: { system?: string; contents: GeminiContent[
     return { ...b, generationConfig: gc };
   };
 
+  const started = Date.now();
   let payload = body;
   let res = await call(payload);
   // Older models may not accept some settings; drop them and retry.
@@ -71,6 +73,7 @@ export async function generate(opts: { system?: string; contents: GeminiContent[
       res = await call(payload);
     }
   }
+  console.info(`gemini ${current} ${res.status} ${Date.now() - started}ms`);
   if (!res.ok) throw new GeminiError(res.status, (await res.text()).slice(0, 500));
   const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[]; promptFeedback?: { blockReason?: string } };
   const text = (j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought && p.text).map((p) => p.text).join("").trim();
