@@ -147,7 +147,7 @@ function Answer({ text }: { text: string }) {
     <div className="space-y-1.5">
       {lines.map((line, i) => {
         const bullet = /^\s*([-*•]|\d+\.)\s+/.test(line);
-        const body = line.replace(/^\s*([-*•])\s+/, "").replace(/^#+\s*/, "");
+        const body = line.replace(/^\s*([-*•])\s+/, "").replace(/^#+\s*/, "").replace(/,?\s*\[(SUMMARY|TIMELINE|SPEAKERS|TITLE|DESCRIPTION)\]/gi, "");
         if (!body.trim()) return <div key={i} className="h-1" />;
         return (
           <p key={i} className={cn(bullet && "relative pl-4")}>
