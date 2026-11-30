@@ -8,6 +8,10 @@ const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export const isGeminiConfigured = () => Boolean(process.env.GEMINI_API_KEY);
 const model = () => process.env.GEMINI_MODEL || "gemini-3.8-flash";
+/** Backup models used when the main one is overloaded (503/500/429). */
+const fallbacks = () => (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.6-flash,gemini-3.5-flash").split(",").map((m) => m.trim()).filter(Boolean);
+const busy = (status: number) => status === 503 || status === 500 || status === 429 || status === 504;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export type GeminiPart = { text: string } | { file_data: { file_uri: string; mime_type?: string } };
 export interface GeminiContent { role: "user" | "model"; parts: GeminiPart[] }
@@ -28,8 +32,9 @@ export async function generate(opts: { system?: string; contents: GeminiContent[
   };
   if (opts.system) body.systemInstruction = { parts: [{ text: opts.system }] };
 
+  let current = model();
   const call = async (b: Record<string, unknown>) =>
-    fetch(`${BASE}/${model()}:generateContent`, {
+    fetch(`${BASE}/${current}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
       body: JSON.stringify(b),
@@ -37,6 +42,16 @@ export async function generate(opts: { system?: string; contents: GeminiContent[
     });
 
   let res = await call(body);
+  // Overloaded: retry the same model once, then try the backup models.
+  if (busy(res.status)) {
+    await sleep(1500);
+    res = await call(body);
+    for (const m of fallbacks()) {
+      if (!busy(res.status) && res.status !== 404) break;
+      current = m;
+      res = await call(body);
+    }
+  }
   if (res.status === 400 && opts.lowMediaResolution) {
     // Some models don't accept mediaResolution; retry without it.
     const t = await res.clone().text();
