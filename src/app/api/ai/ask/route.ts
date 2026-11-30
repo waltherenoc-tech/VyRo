@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { GeminiError, generate, isGeminiConfigured, type GeminiContent } from "@/lib/server/gemini.server";
 import { getAdmin } from "@/lib/supabase/admin.server";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /**
  * POST { kind: "youtube" | "vyro", id, question, history?, notes?, lang? }
@@ -73,6 +73,7 @@ export async function POST(req: Request) {
           contents: [{ role: "user", parts: [{ file_data: { file_uri: `https://www.youtube.com/watch?v=${info.youtubeId}` } }, { text: NOTES_PROMPT }] }],
           maxOutputTokens: 6000,
           lowMediaResolution: true,
+          timeoutMs: 120_000,
         });
       } else {
         notes = `TITLE: ${info.title}\nDESCRIPTION: ${info.description || "(none)"}\n(Only the title and description are available for this video.)`;
