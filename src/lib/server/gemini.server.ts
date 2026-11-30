@@ -13,7 +13,7 @@ const model = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const fallbacks = () => (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.6-flash,gemini-3.8-flash").split(",").map((m) => m.trim()).filter(Boolean);
 const busy = (status: number) => status === 503 || status === 500 || status === 429 || status === 504;
 
-export type GeminiPart = { text: string } | { file_data: { file_uri: string; mime_type?: string } };
+export type GeminiPart = { text: string } | { file_data: { file_uri: string; mime_type?: string }; video_metadata?: { start_offset?: string; end_offset?: string; fps?: number } };
 export interface GeminiContent { role: "user" | "model"; parts: GeminiPart[] }
 
 export class GeminiError extends Error {

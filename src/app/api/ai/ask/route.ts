@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { GeminiError, generate, isGeminiConfigured, type GeminiContent } from "@/lib/server/gemini.server";
 import { getAdmin } from "@/lib/supabase/admin.server";
+import { isYouTubeConfigured, videoDetails } from "@/lib/server/youtube.server";
 
 export const maxDuration = 300;
+
 
 /**
  * POST { kind: "youtube" | "vyro", id, question, history?, notes?, lang? }
@@ -37,17 +39,75 @@ Reply in the viewer's language (their device language is "${lang}"; if they writ
 Be concise: short paragraphs or "- " bullet points. When you mention a moment, include its time as [mm:ss] so the viewer can tap it.
 Never claim to be human. Don't give medical, legal or financial advice beyond what the video says.`;
 
-async function videoInfo(kind: string, id: string): Promise<{ key: string; youtubeId: string | null; title: string; description: string } | null> {
+type Info = { key: string; youtubeId: string | null; title: string; description: string; durationSec: number; isLive: boolean };
+
+async function youtubeMeta(id: string) {
+  if (!isYouTubeConfigured()) return { title: "", description: "", durationSec: 0, isLive: false };
+  try {
+    const [v] = await videoDetails([id]);
+    return { title: v?.title ?? "", description: (v?.description ?? "").slice(0, 3000), durationSec: v?.durationSec ?? 0, isLive: Boolean(v?.isLive) };
+  } catch {
+    return { title: "", description: "", durationSec: 0, isLive: false };
+  }
+}
+
+async function videoInfo(kind: string, id: string): Promise<Info | null> {
   if (kind === "youtube") {
     if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
-    return { key: `yt:${id}`, youtubeId: id, title: "", description: "" };
+    return { key: `yt:${id}`, youtubeId: id, ...(await youtubeMeta(id)) };
   }
   const admin = getAdmin();
   if (!admin || !/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data } = await admin.from("videos").select("title, description, provider, playback_id, visibility, status").eq("id", id).maybeSingle();
   if (!data || data.status !== "ready" || data.visibility === "private") return null;
   const yt = data.provider === "youtube" && data.playback_id ? String(data.playback_id) : null;
-  return { key: yt ? `yt:${yt}` : `vyro:${id}`, youtubeId: yt, title: data.title ?? "", description: data.description ?? "" };
+  const meta = yt ? await youtubeMeta(yt) : { durationSec: 0, isLive: false };
+  return { key: yt ? `yt:${yt}` : `vyro:${id}`, youtubeId: yt, title: data.title ?? "", description: data.description ?? "", durationSec: meta.durationSec, isLive: meta.isLive };
+}
+
+const clock = (sec: number) => {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+};
+
+/**
+ * Gemini can read about 1M tokens per request; a video costs ~258 tokens per frame plus ~32 per second
+ * of audio. Long videos are sampled at fewer frames per second, and very long ones are split into
+ * parts that Gemini watches in parallel (timestamps stay relative to the full video).
+ */
+const CHUNK_SEC = 75 * 60;
+const MAX_PARTS = 4;
+async function watchYouTube(youtubeId: string, durationSec: number): Promise<string> {
+  const uri = `https://www.youtube.com/watch?v=${youtubeId}`;
+  const fps = durationSec > 0 && durationSec <= 20 * 60 ? 1 : durationSec > 0 && durationSec <= 60 * 60 ? 0.5 : 0.2;
+  if (durationSec <= 90 * 60) {
+    return generate({
+      contents: [{ role: "user", parts: [{ file_data: { file_uri: uri }, video_metadata: { fps } }, { text: NOTES_PROMPT }] }],
+      maxOutputTokens: 6000,
+      lowMediaResolution: true,
+      timeoutMs: 110_000,
+    });
+  }
+  const parts: [number, number][] = [];
+  for (let start = 0; start < durationSec && parts.length < MAX_PARTS; start += CHUNK_SEC) parts.push([start, Math.min(durationSec, start + CHUNK_SEC)]);
+  const notes = await Promise.all(
+    parts.map(([a, b], i) =>
+      generate({
+        contents: [{
+          role: "user",
+          parts: [
+            { file_data: { file_uri: uri }, video_metadata: { start_offset: `${a}s`, end_offset: `${b}s`, fps } },
+            { text: `${NOTES_PROMPT}\nThis is part ${i + 1} of the video, from ${clock(a)} to ${clock(b)}. Write every time as its position in the FULL video (between ${clock(a)} and ${clock(b)}).` },
+          ],
+        }],
+        maxOutputTokens: 5000,
+        lowMediaResolution: true,
+        timeoutMs: 150_000,
+      }).then((t) => `=== PART ${i + 1} (${clock(a)}–${clock(b)}) ===\n${t}`),
+    ),
+  );
+  const covered = parts[parts.length - 1][1];
+  return notes.join("\n\n") + (covered < durationSec ? `\n\n(Only the first ${clock(covered)} of ${clock(durationSec)} were analyzed.)` : "");
 }
 
 export async function POST(req: Request) {
@@ -69,15 +129,12 @@ export async function POST(req: Request) {
     if (!notes) {
       if (info.youtubeId) {
         if (limited(`v:${ip}`, 8, 60 * 60_000)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
-        notes = await generate({
-          contents: [{ role: "user", parts: [{ file_data: { file_uri: `https://www.youtube.com/watch?v=${info.youtubeId}` } }, { text: NOTES_PROMPT }] }],
-          maxOutputTokens: 6000,
-          lowMediaResolution: true,
-          timeoutMs: 75_000,
-        });
+        if (info.isLive) return NextResponse.json({ error: "live_unsupported" }, { status: 422 });
+        notes = await watchYouTube(info.youtubeId, info.durationSec);
       } else {
         notes = `TITLE: ${info.title}\nDESCRIPTION: ${info.description || "(none)"}\n(Only the title and description are available for this video.)`;
       }
+      if (info.youtubeId && info.title) notes = `TITLE: ${info.title}\n${info.description ? `DESCRIPTION: ${info.description}\n` : ""}\n${notes}`;
       fresh = true;
       notesCache.set(info.key, { notes, at: Date.now() });
       if (notesCache.size > 300) notesCache.delete(notesCache.keys().next().value!);
@@ -89,7 +146,7 @@ export async function POST(req: Request) {
       .slice(-8)
       .map((m) => ({ role: m.role as "user" | "model", parts: [{ text: m.text!.slice(0, 4000) }] }));
     const contents: GeminiContent[] = [
-      { role: "user", parts: [{ text: `VIDEO NOTES (with timestamps):\n${notes}${info.title ? `\n\nTITLE: ${info.title}` : ""}` }] },
+      { role: "user", parts: [{ text: `VIDEO NOTES (with timestamps):\n${notes}` }] },
       { role: "model", parts: [{ text: "Got it. Ask me anything about this video." }] },
       ...history,
       { role: "user", parts: [{ text: question }] },
@@ -100,6 +157,7 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof GeminiError) {
       console.error("gemini", e.status, e.detail);
+      if (/exceeds the maximum number of tokens/i.test(e.detail)) return NextResponse.json({ error: "too_long" }, { status: 422 });
       if (/API key|API_KEY_INVALID|PERMISSION_DENIED.*key/i.test(e.detail)) return NextResponse.json({ error: "not_configured" }, { status: 501 });
       if (e.status === 400 || e.status === 403 || e.status === 404) return NextResponse.json({ error: fresh || !notes ? "video_unavailable" : "gemini_error" }, { status: 502 });
       if (e.status === 429) return NextResponse.json({ error: "rate_limited" }, { status: 429 });

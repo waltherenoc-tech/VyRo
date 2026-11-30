@@ -16,6 +16,8 @@ const ERRORS: Record<string, string> = {
   rate_limited: "You've asked a lot in a short time. Try again in a few minutes.",
   video_unavailable: "Gemini can't watch this video (it may be private, age-restricted or too long).",
   gemini_error: "Gemini couldn't answer right now. Try again.",
+  too_long: "This video is too long for Gemini to watch in one go. Try a shorter video.",
+  live_unsupported: "Gemini can't watch live streams. Try again when the live has ended.",
 };
 
 /** Ask Gemini about the video: summaries, key moments (tap a time to jump there) and questions. */
@@ -105,7 +107,7 @@ export function AskPanel({ open, onClose, target }: { open: boolean; onClose: ()
           {busy && (
             <p className="flex items-center gap-2 text-sm text-fog">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {busy === "watching" ? "Gemini is watching the video. The first answer can take up to a minute…" : "Thinking…"}
+              {busy === "watching" ? "Gemini is watching the video. The first answer on a long video can take a minute or two…" : "Thinking…"}
             </p>
           )}
           {error && <p className="rounded-xl bg-graphite px-3 py-2 text-sm text-fog">{error}</p>}
